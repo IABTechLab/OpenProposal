@@ -1,21 +1,47 @@
-# OpenProposal 3.0 — Example: Proposal (spec § 6.1)
+# OpenProposal 1.0 — Example: Proposal (spec § 6.1)
 # Illustrative only. Seller names and rates are fictional.
 proposal_id:       "examplepub-us-q4-2026-omni"
+name:              "Business audiences across display, video and CTV"
 version:           1
-seller_id:         "reg:examplepub-digital"
-seller_name:       "Example Publisher US"
-type:              standard
+seller:
+  domain:          "examplepub.example"
+  legal_name:      "Example Publisher US, Inc."
+issued_to:
+  buyer:
+    domain:        "exampleagency.example"
+    legal_name:    "Example Agency LLC"
+    seats:         [{ platform: "exampledsp.example", seat_id: "4421" }]
+  advertiser:      { domain: "examplebank.example", legal_name: "Example Bank N.A." }
 status:            published
-valid_from:        "2026-10-01T00:00:00Z"
-valid_until:       "2026-12-31T23:59:59Z"
+offer_window:      { start: "2026-10-01T00:00:00-04:00", end: "2026-12-31T23:59:59-05:00" }
 
-description: >
-  Cross-channel Example Publisher US package spanning display, in-stream video
-  and CTV. Business and financial audience skew, weekday-heavy delivery.
-specifications: >
-  Display and video across two business-news sites; CTV via weather
-  and sports app inventory. First-party B2B and investor
-  audiences available with clean-room activation.
-best_for:          ["B2B", "financial services", "high-income reach"]
-not_suitable_for:  ["youth", "endemic gaming"]
-seasonality_notes: "Earnings weeks carry materially higher engagement."
+sold_as:
+  mode:            separately
+  minimum:         { spend: { amount: 50000.00, currency: USD } }
+  unlocks:
+    - id:          "spend-150k-brand-lift"
+      threshold:   { spend: { amount: 150000.00, currency: USD } }
+      add_ons:     ["brand-lift-study"]        # a service line item priced at 0
+
+description: |
+  ## Reach business decision-makers where they read, watch and stream
+  - Two business-news sites plus weather and sports CTV apps
+  - First-party B2B and investor audiences, with clean-room activation
+  - Weekday-heavy delivery; earnings weeks carry higher engagement
+
+case_studies:
+  - id:            "cs-2026-q2-bank"
+    title:         "Retail bank lifts consideration among small-business owners"
+    category:      { taxonomy: iab-ad-product, version: "2.0", id: "1197" }   # illustrative id
+    objective:     consideration
+    results:       [{ metric: brand_lift_consideration, value: 6.2, unit: percentage_points }]
+    period:        { start: "2026-04-01T00:00:00-04:00", end: "2026-06-30T23:59:59-04:00" }
+    channels:      [display, video]
+    verification:
+      level:       third_party_measured
+      verifier:    { domain: "examplemeasure.example", name: "Example Measurement" }
+
+negotiation_history:
+  - { version: 1, actor: seller, action: published, at: "2026-10-01T09:00:00-04:00" }
+
+assent: []

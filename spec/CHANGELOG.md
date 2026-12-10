@@ -5,6 +5,26 @@ issue that caused it, so the comment record and the spec history line up.
 
 ## [Unreleased]
 
+### 1.0 (in progress)
+
+Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
+
+- **New: core and channel profiles** (§ 2.3), **common types** Party, Interval and TaxonomyRef (§ 2.4), and **§ 9 Security considerations** (#155): typed fields govern, free text never instructs an agent.
+- `proposal_id`: minted by the seller only; rules in § 4.1.1 (#31, #24, #73).
+- `version`: offered-terms rule and freezing (§ 4.1.2) (#64, #140).
+- `seller` replaces `seller_id` and `seller_name` (#139).
+- `type` removed. `brief_ref` removed (#34).
+- New `issued_to` and `issued_from` (§ 4.1.4).
+- `assent` becomes `assent[]` with `record_digest` (#142, #63, #45). WS1 dropped; signing moves to the OpenProposal Trust Layer.
+- `offer_window` replaces `valid_from` / `valid_until` (#37, #157).
+- New `sold_as` for packaging: whole or separately, minimums, bundle price, unlocks (#6, #23, #86). Replaces linked execution, `requires` and `min_commitment`; supersedes #70 and #154.
+- `negotiation_history[]`: new actions, `paths[]`, reason codes, errors and options (#140, #130).
+- `description` is a structured pitch with a 10,000-character cap. `specifications`, `best_for[]`, `not_suitable_for[]` and `seasonality_notes` removed.
+- New `case_studies[]` (§ 4.2.1). Not breaking.
+- New § 4.3 Lifecycle (#65, #140, #35).
+- Line items: rules for `line_item_id`; new REQUIRED `name`; `channel` values revised, `dooh` becomes `ooh` (#119, #148); new `service` line items.
+- `properties`: `seller_relationship`, `child_audience`, `content_languages[]`, channel keys per property, `total_count` (#88, #97, #43, #17, #149).
+
 ## [3.0-draft-1] — 2026-09-22
 
 Initial draft published for public comment. Ported from the working-group
