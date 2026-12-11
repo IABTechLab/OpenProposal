@@ -9,10 +9,10 @@ channel:        display
 properties:
   available:    [{ id: "business-daily", name: "Business Daily",
                    seller_relationship: owner, child_audience: general, content_languages: ["en-US"],
-                   display: { domains: ["business-daily.example"] } },
+                   ids: [{ type: domain, value: "business-daily.example" }] },
                  { id: "markets-weekly", name: "Markets Weekly",
                    seller_relationship: owner, child_audience: general, content_languages: ["en-US"],
-                   display: { domains: ["markets-weekly.example"] } }]
+                   ids: [{ type: domain, value: "markets-weekly.example" }] }]
   included:     ["business-daily"]
   pricing:      { markets-weekly: { delta_cpm: 2.00 } }
   max_select:   2

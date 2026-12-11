@@ -118,8 +118,10 @@ example:     "examplepub/audiences/smb-decision-makers@3"
 
 Every line item carries the core fields in § 5. Each channel (§ 5.1.1) MAY have a profile that adds fields for that channel. A profile defines two sets of keys:
 
-- keys on the line item, under the channel's name (for example `ooh: { medium, slots_per_loop }`);
-- keys on each property (§ 5.2.1), under the channel's name.
+- keys on the line item, under the channel's name (for example `ooh: { slots_per_loop }`);
+- which property id types (§ 5.2.1) its properties MUST carry.
+
+A profile adds no keys to the property itself: every channel uses the same Property shape.
 
 A line item whose channel has no published profile carries core fields only.
 
@@ -254,22 +256,35 @@ The proposal's line items are carried in `line_items[]`.
 | `buyer` | Party | one of `buyer` or `route` | The one buyer the proposal is issued to |
 | `buyer.seats[]` | Array[{ `platform`, `seat_id` }] | OPTIONAL | The buyer's seats. `platform` is the domain of the DSP or ad system. A seller MAY use them to decide what the buyer is shown |
 | `advertiser` | Party | OPTIONAL, with `buyer` only | The client the buyer acts for |
-| `route.nodes[]` | Array[Node] | one of `buyer` or `route` | The intermediaries the proposal is issued through, in order from seller to buyer |
+| `route.nodes[]` | Array[Node] | one of `buyer` or `route` | The companies that take custody of the bid request, in order from seller to buyer |
+| `route.allowed_seats[]` | Array[{ `platform`, `seat_id` }] | OPTIONAL, with `route` only | The seats that may buy a routed deal, in the same shape as `buyer.seats`. Carried into OpenRTB `deal.wseat` |
+| `curation` | Curation | OPTIONAL | Who packaged the inventory, technology or data, as the Deals API 1.0 Curation object |
 
 Node:
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
 | `domain` | String | REQUIRED | The node's registrable domain |
-| `role` | Enum | REQUIRED | `marketplace` \| `curator` \| `manager` \| `reseller` \| `inventory_partner` |
+| `role` | Enum | REQUIRED | `reseller` \| `manager` \| `inventory_partner`: the ads.txt relationships RESELLER, MANAGERDOMAIN and INVENTORYPARTNERDOMAIN |
 | `name` | String | OPTIONAL | Display name |
 | `hp` | Boolean | OPTIONAL | Whether the node is in the payment flow, as OpenRTB 2.6 `SupplyChainNode.hp` |
 | `asi`, `sid` | String | OPTIONAL, together | The node's ad-system account, as `SupplyChainNode.asi` / `sid`, ads.txt fields 1–2 and sellers.json `seller_id` |
 
 - An offer not issued to a buyer or a route is a template and is outside this specification.
-- A curator that bills is the seller (§ 4.1.3). A curator that does not bill is a route node with `role: curator`.
-- A route can be checked under the OpenProposal Trust Layer. A node that cannot be checked is unverifiable, not invalid.
-- *Non-normative:* route nodes are expected, in order, in the bid-time `source.schain.nodes`.
+- Only a company that takes custody of the bid request is a route node. A company that packages inventory, technology or data without taking custody is named in `curation`, not in `route`.
+- A curator that sells under its own name is the seller (§ 4.1.3).
+- At proposal time a route can be checked against ads.txt, sellers.json and the OpenProposal Trust Layer. A node that cannot be checked is unverifiable, not invalid.
+- The buyer's domain SHOULD resolve in the buyer's buyers.json, as the seller's does in sellers.json.
+- Supply chain validation MUST always be done in real time with the OpenRTB SupplyChain object (`source.schain`), as the Deals API 1.0 Authorization guidance sets out. A deal executed from this proposal MUST carry a `source.schain` consistent with the declared route, and a buyer MUST NOT buy a request that carries none. Checks at proposal time never replace it.
+- Sales houses and representation firms outside programmatic, such as OOH sales houses and TV reps, are not route nodes: the property's `seller_relationship` (§ 5.2.1) states their right to sell.
+
+Curation, as the Deals API 1.0 Curation object:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `curator` | String | REQUIRED | Canonical domain of the company that packaged the inventory, technology or data. Most often the seller |
+| `cdealid` | String | OPTIONAL | The deal's identifier in the curator's namespace |
+| `curfeetype` | Integer | OPTIONAL | `0` undisclosed \| `1` percentage of spend \| `2` flat fee \| `3` CPM \| `4` no fee for curation |
 
 #### 4.1.5 assent[]
 
@@ -420,7 +435,8 @@ channel.
 | `line_item_id` | String | immutable | Seller-assigned, opaque, URL-safe, at most 64 characters, unique within the proposal. The same line item keeps its id in every version; an id is never reused within a proposal. Not the buyer's DSP line item |
 | `name` | String | seller-set | REQUIRED. Short label for the line item as it appears on orders and buyer screens. Plain text, at most 120 characters. Sellers SHOULD keep names distinct within a proposal |
 | `status` | Enum | derived | `draft` \| `published` \| `under_review` \| `agreed` \| `withdrawn` \| `sold_out` \| `expired`. Independent of the proposal's status, so one line item may sell out while the rest of the shelf stays live. See § 4.3 |
-| `channel` | Enum | immutable | `display` \| `video` \| `ctv` \| `audio` \| `native` \| `ooh` \| `service`. Reserved: `linear_tv`, `print`, `cinema`, `newsletter`, `creator`, `experiential`. Selects the line item's profile (§ 2.3). See § 5.1.1 |
+| `channel` | Enum | immutable | `display` \| `video` \| `ctv` \| `audio` \| `native` \| `ooh` \| `linear_tv` \| `print` \| `service`. Reserved: `cinema`, `newsletter`, `creator`, `experiential`. Selects the line item's profile (§ 2.3). See § 5.1.1 |
+| `medium` | Enum | immutable | REQUIRED where the channel defines media, absent otherwise. The values each channel allows are in § 5.1.1 |
 | `service` | Service | seller-set | REQUIRED when `channel` is `service`. See § 5.1.2 |
 
 A buyer's copy of a routed proposal keeps the routed proposal's `line_item_id` values.
@@ -432,12 +448,12 @@ A buyer's copy of a routed proposal keeps the routed proposal's `line_item_id` v
 | `display` | Image and rich-media ads on web and app inventory | AdCOM 1.0 |
 | `video` | Video ads in web and app players, in-stream and out-stream | AdCOM 1.0 |
 | `ctv` | Video ads on connected TV devices and streaming apps on the TV screen | AdCOM 1.0 |
-| `audio` | Audio ads. `audio.medium`: `streaming` \| `podcast` \| `broadcast` | AdCOM 1.0; Nielsen Audio for broadcast |
+| `audio` | Audio ads. `medium`: `streaming` \| `podcast` \| `broadcast` | AdCOM 1.0; Nielsen Audio for broadcast |
 | `native` | Ads that match the form of the surrounding content | AdCOM 1.0, OpenRTB Native 1.2 |
-| `ooh` | Out-of-home ads. `ooh.medium`: `static` \| `digital` \| `both` | AdCOM 1.0 (digital); the market's audience currency, such as Geopath or Route |
+| `ooh` | Out-of-home ads. `medium`: `static` \| `digital` \| `both` | AdCOM 1.0 (digital); the market's audience currency, such as Geopath or Route |
 | `service` | A non-media deliverable, such as a study, sold with or given with media | This specification |
-| `linear_tv` | Reserved. Linear television | Nielsen |
-| `print` | Reserved. Newspapers and magazines | AAM |
+| `linear_tv` | Linear television, bought as spots or as addressable impressions. `medium`: `traditional` \| `addressable`. Never labelled `video` or `ctv` | Nielsen or an alternative currency |
+| `print` | Newspapers and magazines. `medium`: `newspaper` \| `magazine` | AAM |
 | `cinema` | Reserved. Advertising shown on screens in movie theaters before or around films | — |
 | `newsletter` | Reserved. Email newsletters | — |
 | `creator` | Reserved. Sponsorships with individual creators | — |
@@ -467,13 +483,13 @@ A service line item is priced like any line item (flat fee or CPM). Bonus insigh
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
-| `properties` | Object | selectable | `available[]` of Property, `included[]`, `pricing`, `max_select`, and OPTIONAL `total_count`. Where the ads run. The list need not be complete. Absent on `service` line items. See § 5.2.1 |
+| `properties` | Object | selectable | `available[]` of Property, `included[]`, `pricing`, `max_select`, and OPTIONAL `total_count`. Where the ads run: one Property shape on every channel. The list need not be complete. Absent on `service` line items. See § 5.2.1 |
 | `content_detail` | Object | seller-set | Shows, series, sections, network verticals |
 | `environments` | Object | selectable | `available[]` from `web_desktop` \| `web_mobile` \| `app_mobile` \| `ctv` \| `dooh` \| `audio_streaming` |
 
 #### 5.2.1 Property
 
-A property is an outlet: a site, app, network, station, show, venue or creator channel. It is not a programme or a daypart (`content_detail`, `daypart`).
+A property is an outlet: a site, app, network, station, publication, show, venue or creator channel. It is not a programme or a daypart (`content_detail`, `daypart`). The property says what the outlet is; what is sold on it is on the line item.
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
@@ -481,10 +497,23 @@ A property is an outlet: a site, app, network, station, show, venue or creator c
 | `name` | String | REQUIRED | Plain text |
 | `seller_relationship` | Enum | REQUIRED | `owner` \| `direct` \| `reseller`. By what right the seller sells it; checkable against ads.txt and sellers.json where they exist |
 | `child_audience` | Enum | REQUIRED | `general` \| `mixed` \| `directed` |
+| `ids[]` | Array[PropertyId] | REQUIRED, at least one | Typed identifiers for the outlet |
 | `content_languages[]` | Array[String] | OPTIONAL | BCP 47 language tags |
-| `<channel>` | Object | per profile | The keys the line item's channel profile defines for a property |
+| `content_categories[]` | Array[String \| TaxonomyRef] | OPTIONAL | What the outlet is overall, such as a sports network or a news site. A string is an IAB Content Taxonomy id; another taxonomy is given as a TaxonomyRef, such as the DOOH venue taxonomy for an OOH venue type. Programme-level genre and rating stay in AdCOM Content |
+| `location` | AdCOM Geo | OPTIONAL | Where the outlet is, for an outlet in a place: an OOH face or screen, a local station's market |
+| `units` | Integer | OPTIONAL | How many faces, screens or frames the property has, when it is sold as a set |
 
-- On `display`, `video`, `native`, `ctv` and `audio` (streaming) line items, a property carries `domains[]`, `apps[]` of `{ store, bundle }` (as OpenRTB 2.6 `app`) and `supported_formats`, and MUST carry at least one domain or app.
+PropertyId:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `type` | Enum | REQUIRED | `domain` \| `app` \| `network` \| `call_sign` \| `venue` \| `publication` |
+| `value` | String | REQUIRED | The identifier: a registrable domain, an app's bundle or store id, a network code, a call sign, a venue or frame id, an ISSN or publication id |
+| `registry` | String | OPTIONAL | Who issued the identifier, such as `geopath` or `route` for a venue |
+| `store` | String | OPTIONAL, with `app` | The app store, as OpenRTB 2.6 `app` |
+
+- Each channel profile states which id types its properties MUST carry. On `display`, `video`, `native`, `ctv` and `audio` (streaming) line items, a property MUST carry at least one `domain` or `app` id. On `linear_tv`, a `network` or `call_sign`. On `ooh`, a `venue`. On `print`, a `publication`.
+- Formats a property supports are stated in the line item's `formats`, not on the property.
 - `total_count` is how many properties the line item runs on. A seller lists as many as it chooses to disclose.
 
 ### 5.3 Audience reach

@@ -23,7 +23,9 @@ Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 - New `case_studies[]` (§ 4.2.1). Not breaking.
 - New § 4.3 Lifecycle (#65, #140, #35).
 - Line items: rules for `line_item_id`; new REQUIRED `name`; `channel` values revised, `dooh` becomes `ooh` (#119, #148); new `service` line items.
-- `properties`: `seller_relationship`, `child_audience`, `content_languages[]`, channel keys per property, `total_count` (#88, #97, #43, #17, #149).
+- `properties`: one Property shape on every channel: `seller_relationship`, `child_audience`, typed `ids[]`, `content_languages[]`, `content_categories[]`, `location`, `units`, and `total_count` on the list (#88, #97, #43, #17, #149). Profiles state which id types are required; no per-channel keys on the property (11 December).
+- `linear_tv` (`medium`: traditional, addressable) and `print` (`medium`: newspaper, magazine) are full 1.0 channels. `medium` is one line-item field for every channel that has one (11 December).
+- `issued_to`: route nodes are only the companies that take custody of the bid request, with the ads.txt roles; new `curation` from the Deals API 1.0 Curation object; real-time `source.schain` validation is required (11 December).
 
 ## [3.0-draft-1] — 2026-09-22
 
