@@ -1,16 +1,22 @@
-# OpenProposal 3.0 — Example: Display line item, fully worked (spec § 6.2)
+# OpenProposal 1.0 — Example: Display line item, fully worked (spec § 6.2)
 # Shows selectable audiences with per-option pricing, a catalog reference,
 # a buyer commitment, and settable bounds.
 line_item_id:   "business-daily-display"
+name:           "Business Daily: display, business audiences"
 status:         published
 channel:        display
 
 properties:
-  available:    [{ id: "business-daily", domains: ["business-daily.example"] },
-                 { id: "markets-weekly", domains: ["markets-weekly.example"] }]
+  available:    [{ id: "business-daily", name: "Business Daily",
+                   seller_relationship: owner, child_audience: general, content_languages: ["en-US"],
+                   ids: [{ type: domain, value: "business-daily.example" }] },
+                 { id: "markets-weekly", name: "Markets Weekly",
+                   seller_relationship: owner, child_audience: general, content_languages: ["en-US"],
+                   ids: [{ type: domain, value: "markets-weekly.example" }] }]
   included:     ["business-daily"]
   pricing:      { markets-weekly: { delta_cpm: 2.00 } }
   max_select:   2
+  total_count:  2
 
 environments:
   available:    ["web_desktop", "web_mobile"]

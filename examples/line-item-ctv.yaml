@@ -1,8 +1,12 @@
-# OpenProposal 3.0 — Example: CTV line item (spec § 6.3)
+# OpenProposal 1.0 — Example: CTV line item (spec § 6.3)
 line_item_id:   "weather-app-ctv"
+name:           "Weather app CTV: 30s non-skippable"
 status:         published
 channel:        ctv
-properties:     { available: [{ id: "weather-app" }], included: ["weather-app"] }
+properties:     { available: [{ id: "weather-app", name: "Example Weather (CTV)",
+                                seller_relationship: owner, child_audience: general,
+                                ids: [{ type: app, store: roku_channel_store, value: "000000" }] }],
+                  included: ["weather-app"] }
 environments:   { available: ["ctv"], included: ["ctv"] }
 formats:        { available: ["ctv/instream-15s", "ctv/instream-30s"],
                   included: ["ctv/instream-15s"],
