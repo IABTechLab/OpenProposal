@@ -80,39 +80,43 @@ Every line item has two representations.
 sellers' shelves. A catalog response MAY return it. It MUST contain, per line
 item:
 
-`line_item_id` · `name` · `channel` · `content_detail` · property names ·
-`formats.included[]` · `pricing.cost_method` · `pricing.gross_rate` ·
-`min_spend` · `addressable_scale` · `committed_metrics[]` ·
-`transaction_mechanism`
+`line_item_id` · `name` · `channel` · `medium` · property names ·
+`content_scope` · `formats.included[]` · each `pricing[]` entry's `pricing_id`,
+`cost_method`, `gross_rate` and `currency` · `commitment.bounds` ·
+`guarantee.delivery_type` · `guarantee.metrics[]` · `transaction_mechanism`
 
 plus, from the parent proposal: `proposal_id` · `name` · `seller.legal_name` ·
 `seller.domain` · `description` · `offer_window`.
 
-`catalog_ref` values MUST remain unresolved in a summary.
+A summary MAY leave a selectable field's `available_from` collection
+unexpanded.
 
-**Full Representation** — every field, with all `catalog_ref` values resolved.
-A full fetch MUST return it.
+**Full Representation** — every field. A full fetch MUST return it.
 
-### 2.2 Catalog references
+### 2.2 Collections
 
-Any field whose value is drawn from a seller-maintained catalog MAY carry a
-reference in place of an inline value:
+A selectable field with many options, such as 1,000 audiences or 10,000 sites,
+MAY name a collection the options come from, alongside any featured entries in
+`available[]`:
 
 ```
-catalog_ref: "<seller_namespace>/<collection>/<entry_id>@<version>"
-example:     "examplepub/audiences/smb-decision-makers@3"
+available_from: { catalog, version, count }
+example:        { catalog: "examplepub/audiences", version: 3, count: 1240 }
 ```
 
-- A field MUST carry either an inline value or a `catalog_ref`, never both.
-- A `catalog_ref` is **not inheritance**. There are no override semantics, and
-  nothing is implied by a field's position in the document. The no-inheritance
-  rule stands.
-- References MUST be version-pinned. A catalog entry MUST be immutable once
-  referenced; a change creates a new version.
-- References MUST resolve during discovery.
-- When a proposal reaches status `agreed`, every `catalog_ref` MUST be replaced
-  by its resolved value in the stored record, so the committed artifact is
-  self-contained and immutable.
+- The seller's Proposal Store serves the collection. It is searchable by IAB
+  taxonomy id, provenance and scale, and it is scoped and priced for the
+  proposal's `issued_to`.
+- `version` is pinned per proposal version, so prices do not drift during a
+  negotiation. A collection version MUST NOT change once a proposal version
+  names it.
+- The buyer marks picks as entry ids in `selected[]`.
+- When a line item reaches `agreed`, each selected entry MUST be written out in
+  full in the binding record, with an informational `source { catalog, version }`,
+  so the record needs no lookup.
+- A collection is **not inheritance**. Nothing is implied by a field's position
+  in the document, and the no-inheritance rule stands.
+- Draft 1's per-entry `catalog_ref` is removed.
 
 ### 2.3 Core and channel profiles
 
@@ -166,31 +170,37 @@ Every field marked `selectable` MUST declare:
 
 | Key | Required | Meaning |
 | :--- | :--- | :--- |
-| `available[]` | REQUIRED | The options the seller offers |
-| `included[]` | REQUIRED | Which options are in the base rate. MAY be empty |
+| `available[]` | REQUIRED, unless `available_from` is given | The options the seller offers |
+| `available_from` | OPTIONAL | A collection the options also come from (§ 2.2) |
+| `included[]` | REQUIRED | The seller's base set: the options in the base rate. MAY be empty. Written only by the seller |
 | `pricing` | OPTIONAL | Delta per option beyond those included, as `{ option_id: { delta_cpm \| delta_flat \| delta_pct } }` |
 | `max_select` | OPTIONAL | Cap on how many options the buyer may choose |
+| `selected[]` | OPTIONAL | The buyer's choice, as option ids. Absent = `included[]` |
 
-A field marked `selectable` that carries a bare value and no `available[]` MUST
-be treated as `seller-set`.
+- `included[]` always means the seller's base set. The buyer writes only `selected[]`.
+- A field marked `selectable` that carries a bare value and no `available[]` or `available_from` MUST be treated as `seller-set`.
+- `audience_pricing` in earlier drafts was the precedent for this pattern. `pricing` generalises it to every dimension a seller is willing to vary, and replaces it.
 
-`audience_pricing` in earlier drafts was the precedent for this pattern — it
-expressed "if you change X, the price moves by Y". `pricing` generalises it to
-every dimension a seller is willing to vary, and replaces it.
+### 3.2 Settable structure
 
-### 3.2 Settable bounds
+Every field marked `settable` MUST declare:
 
-Every field marked `settable` MUST declare its bounds: either `allowed[]` (an
-enumerated set) or `min` / `max` (a numeric or date range).
+| Key | Required | Meaning |
+| :--- | :--- | :--- |
+| `allowed` | REQUIRED | The seller's bounds: an enumerated set, a range (`min` / `max`), or an Interval, as the field defines |
+| `default` | OPTIONAL | The seller's default. Absent = all of `allowed` |
+| `value` | OPTIONAL | The buyer's write, within `allowed`. Absent = `default` |
 
-A field marked `settable` that carries a bare value and no bounds MUST be
+A field marked `settable` that carries a bare value and no `allowed` MUST be
 treated as `seller-set`.
 
 ### 3.3 Re-computation
 
-Because audiences, properties and formats are `selectable`, `addressable_scale`
-and `availability` MUST be recomputed against the buyer's actual selection. A
-single declared figure is correct only for the default composition.
+Because properties, audiences, formats, `geo`, `daypart` and `flight` resolve
+against the buyer's writes, `availability` and `commitment.derived` MUST be
+recomputed against the buyer's actual selection. A single declared figure is
+correct only for the default composition. A channel profile's derived fields,
+such as `addressable_scale`, follow the same rule.
 
 ---
 
@@ -211,7 +221,7 @@ items.
 | `seller` | Party | immutable | REQUIRED. The selling entity. `seller.domain` is its identifier for all purposes. See § 4.1.3 |
 | `issued_to` | Object | immutable | REQUIRED. Who the seller issued this proposal to: one buyer, or a route. See § 4.1.4 |
 | `issued_from` | String | immutable | OPTIONAL. The id of the template, or of the routed proposal, this proposal was issued from. Absent when built from scratch |
-| `status` | Enum | derived | `draft` \| `published` \| `under_review` \| `agreed` \| `withdrawn` \| `expired`. Rolled up from the line items' statuses. See § 4.3 |
+| `status` | Enum | derived | `draft` \| `published` \| `under_review` \| `sold_out` \| `agreed` \| `withdrawn` \| `expired`. Rolled up from the line items' statuses. See § 4.3 |
 | `assent[]` | Array[AssentEntry] | derived | The agreement record. Only `assent[]` decides `agreed`. Entries MUST NOT be edited or removed. See § 4.1.5 |
 | `offer_window` | Interval | seller-set | OPTIONAL. The window the offer holds. **This is the offer window, not the campaign flight** (see `commitment`). See § 4.1.6 |
 | `sold_as` | Object | seller-set | OPTIONAL. How the line items may be bought together: whole or separately, minimums, bundle price and unlocks. See § 4.1.7 |
@@ -406,35 +416,56 @@ The seller's system holds every status. Buyer actions trigger transitions; they 
 | :--- | :--- | :--- |
 | `draft` → `published` | seller | Publishes |
 | `published` → `under_review` | buyer | Requests a change or commits |
-| `under_review` → `published` | seller | The last open request ends without agreement |
+| `under_review` → `published` | seller | The last open request or commitment ends without agreement (declined, withdrawn, or no longer live) |
 | `under_review` → `agreed` | seller | Accepts a commitment (§ 4.1.5) |
 | `published` → `sold_out` | seller | No quantity left |
 | `sold_out` → `published` | seller | Quantity returns |
 | any open status → `withdrawn` | seller | Withdraws |
 | any open status → `expired` | — | `offer_window.end` passes |
 
-- A seller MUST NOT move a line item to `sold_out` or `withdrawn` while a hold on it is held.
+- A seller MUST NOT move a line item to `sold_out` or `withdrawn` while a hold on it is `held`.
 - A seller MUST NOT accept a commitment it cannot execute. Acceptance is atomic; there is no partially agreed state.
 - After agreement, status stays `agreed` while a change is pending (§ 4.1.2).
-- On a routed proposal, line items only show `published`, `withdrawn`, `sold_out` or `expired`.
-- Proposal status is the first of these that applies: `draft` if every line item is `draft`; `under_review` if any is; `published` if any is `draft`, `published` or `sold_out`; `agreed` if any is `agreed`; otherwise `expired` or `withdrawn`.
+- Service line items use the same statuses.
+- On a routed proposal, line items only show `published`, `withdrawn`, `sold_out` or `expired`. Buyer states live on the buyer's own copy (§ 4.1.1).
+- Holds have their own states, on `hold` (§ 5.1.3). A hold never changes the line item's status.
 
-> **Editor's note.** The full transition table from #140 replaces this summary in a later commit to this PR.
+Proposal status is rolled up from its line items, taking the first that applies:
+
+1. `draft` if every line item is `draft`;
+2. `under_review` if any line item is `under_review`;
+3. `published` if any line item is `draft` or `published`;
+4. `sold_out` if no line item is open and at least one is `sold_out`;
+5. `agreed` if any line item is `agreed`;
+6. otherwise `expired` or `withdrawn`.
 
 ---
 
 ## 5. Line items
 
 Everything a buying agent needs to transact, per buyable unit, in exactly one
-channel.
+channel. Line item fields fall in six groups: Identity & Lifecycle (§ 5.1),
+Inventory (§ 5.2), Targeting (§ 5.3), Creative (§ 5.4), Terms (§ 5.5) and
+Handoff (§ 5.6). Fields that belong to some channels only are in the channel
+profiles (§ 5.7).
 
-### 5.1 Identity
+**What is core.** A field is core when most channels ask the same question in
+the same shape. It goes in a channel profile when only one channel asks it, or
+when each channel needs its own vocabulary.
+
+**Units and pools.** OpenProposal describes both ways of selling: specific
+units in time and place, and volume from a pool. A field that only one way
+needs is core and OPTIONAL, and absent otherwise. `preemption` (§ 5.5.9) is the
+example.
+
+### 5.1 Identity and lifecycle
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
 | `line_item_id` | String | immutable | Seller-assigned, opaque, URL-safe, at most 64 characters, unique within the proposal. The same line item keeps its id in every version; an id is never reused within a proposal. Not the buyer's DSP line item |
 | `name` | String | seller-set | REQUIRED. Short label for the line item as it appears on orders and buyer screens. Plain text, at most 120 characters. Sellers SHOULD keep names distinct within a proposal |
 | `status` | Enum | derived | `draft` \| `published` \| `under_review` \| `agreed` \| `withdrawn` \| `sold_out` \| `expired`. Independent of the proposal's status, so one line item may sell out while the rest of the shelf stays live. See § 4.3 |
+| `hold` | Hold | derived | The live hold, if any. Outside the binding record; creates no version. See § 5.1.3 |
 | `channel` | Enum | immutable | `display` \| `video` \| `ctv` \| `audio` \| `native` \| `ooh` \| `linear_tv` \| `print` \| `service`. Reserved: `cinema`, `newsletter`, `creator`, `experiential`. Selects the line item's profile (§ 2.3). See § 5.1.1 |
 | `medium` | Enum | immutable | REQUIRED where the channel defines media, absent otherwise. The values each channel allows are in § 5.1.1 |
 | `service` | Service | seller-set | REQUIRED when `channel` is `service`. See § 5.1.2 |
@@ -465,11 +496,11 @@ A buyer's copy of a routed proposal keeps the routed proposal's `line_item_id` v
 
 #### 5.1.2 service
 
-A line item with `channel: service` carries no inventory, audience, creative or targeting fields.
+A line item with `channel: service` carries no Inventory, Targeting or Creative fields.
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `type` | Enum | REQUIRED | `brand_lift` \| `sales_lift` \| `footfall` \| `attention` \| `audience_insights` \| `creative_testing` \| `other` |
+| `type` | Enum | REQUIRED | `brand_lift` \| `sales_lift` \| `footfall` \| `attention` \| `audience_insights` \| `creative_testing` \| `creative_build` \| `custom_unit` \| `print_production` \| `installation` \| `other` |
 | `provider` | { `domain`, `name` } | REQUIRED | Who delivers it: a third party or the seller |
 | `methodology_ref` | String | OPTIONAL | URI of the method |
 | `deliverable` | Enum | REQUIRED | `report` \| `dashboard` \| `data_feed` |
@@ -479,17 +510,54 @@ A line item with `channel: service` carries no inventory, audience, creative or 
 
 A service line item is priced like any line item (flat fee or CPM). Bonus insights are a service line item named in `sold_as.unlocks[].add_ons[]` at a price of 0.
 
-### 5.2 Inventory composition
+- Production is a service line item: `creative_build`, `custom_unit`, `print_production` or `installation`. It carries its own price and terms, and `applies_to[]` lets one build serve several line items. `delivered_by` may be a duration after the buyer's assets arrive. Production included in the price is a service line item at a price of 0, bundled by `sold_as`.
+- A `custom_unit` service line item describes the unit it builds. Assets built for it use the format id `custom/<line_item_id>`.
+
+#### 5.1.3 hold
+
+A hold reserves what the buyer composed while the buyer decides. The seller's offer of a hold is `hold_terms` (§ 5.5.4); the live hold is `hold`.
+
+Hold:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `status` | Enum | REQUIRED | `requested` \| `held` \| `declined` \| `expired` \| `released` \| `converted` |
+| `version` | Integer | REQUIRED | The version the hold was requested on |
+| `record_digest` | String | REQUIRED | Digest of the buyer's composition the hold pins, as for a commitment (§ 4.1.5) |
+| `valid_until` | String | REQUIRED when `held` | RFC 3339 date-time with offset |
+| `held_availability` | Availability | OPTIONAL | What is held, in the `availability` shape (§ 5.2.3) |
+| `position` | Integer | OPTIONAL | The hold's place in the seller's queue |
+| `reference` | String | OPTIONAL | The seller's reservation id |
+
+| Hold transition | Actor | Trigger |
+| :--- | :--- | :--- |
+| (none) → `requested` | buyer | Requests a hold under `hold_terms` |
+| `requested` → `held` | seller | Grants it, setting `valid_until` |
+| `requested` → `declined` | seller | Declines it |
+| `held` → `held` | buyer, then seller | The buyer repeats the same request (same `record_digest`) to extend it; the seller moves `valid_until` later or declines the extension |
+| `held` → `expired` | — | `valid_until` passes |
+| `held` → `released` | buyer or seller | Releases it |
+| `held` → `converted` | seller | Accepts a commitment on the held composition (§ 4.1.5) |
+
+- A hold ends at the earliest of `hold_terms.duration`, `offer_window.end`, the held price's `price_valid_until` and any picked booking close. An extension never moves `valid_until` past `hold_terms.max_total` from the first grant, or past that cap.
+- A hold never converts on its own. Only a commitment in `assent[]` books the line item.
+- A hold stays `held` while a live commitment made during it is open.
+- An identical request does not start a second hold. An extension keeps `position`, `held_availability` and `version`.
+- Under `sold_as.mode: whole`, holds on the proposal's core line items move together.
+- A routed proposal carries no holds.
+- A seller's per-buyer hold limits are in its Proposal Store manifest (`hold_limits`), outside this specification.
+
+### 5.2 Inventory
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
-| `properties` | Object | selectable | `available[]` of Property, `included[]`, `pricing`, `max_select`, and OPTIONAL `total_count`. Where the ads run: one Property shape on every channel. The list need not be complete. Absent on `service` line items. See § 5.2.1 |
-| `content_detail` | Object | seller-set | Shows, series, sections, network verticals |
-| `environments` | Object | selectable | `available[]` from `web_desktop` \| `web_mobile` \| `app_mobile` \| `ctv` \| `dooh` \| `audio_streaming` |
+| `properties` | Object | selectable | Where the ads run: § 3.1 keys over Property entries, and OPTIONAL `total_count`. One Property shape on every channel. The list need not be complete. Absent on `service` line items. See § 5.2.1 |
+| `content_scope` | ContentScope | seller-set | OPTIONAL. The content the ads may run in, when narrower than the whole property. See § 5.2.2 |
+| `availability` | Availability | derived | What the seller can deliver, stated by the seller's system and recomputed against the buyer's selection. See § 5.2.3 |
 
 #### 5.2.1 Property
 
-A property is an outlet: a site, app, network, station, publication, show, venue or creator channel. It is not a programme or a daypart (`content_detail`, `daypart`). The property says what the outlet is; what is sold on it is on the line item.
+A property is an outlet: a site, app, network, station, publication, show, venue or creator channel. It is not a programme or a daypart (`content_scope`, `daypart`). The property says what the outlet is; what is sold on it is on the line item.
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
@@ -502,6 +570,7 @@ A property is an outlet: a site, app, network, station, publication, show, venue
 | `content_categories[]` | Array[String \| TaxonomyRef] | OPTIONAL | What the outlet is overall, such as a sports network or a news site. A string is an IAB Content Taxonomy id; another taxonomy is given as a TaxonomyRef, such as the DOOH venue taxonomy for an OOH venue type. Programme-level genre and rating stay in AdCOM Content |
 | `location` | AdCOM Geo | OPTIONAL | Where the outlet is, for an outlet in a place: an OOH face or screen, a local station's market |
 | `units` | Integer | OPTIONAL | How many faces, screens or frames the property has, when it is sold as a set |
+| `ad_policy` | AdPolicy | OPTIONAL | The outlet's standing rules on what ads may run there. See below |
 
 PropertyId:
 
@@ -516,130 +585,448 @@ PropertyId:
 - Formats a property supports are stated in the line item's `formats`, not on the property.
 - `total_count` is how many properties the line item runs on. A seller lists as many as it chooses to disclose.
 
-### 5.3 Audience reach
+AdPolicy:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `prohibited_categories[]` | Array[TaxonomyRef] | OPTIONAL | Advertiser categories that may not run, from the IAB Tech Lab Ad Product Taxonomy |
+| `prohibited_advertisers[]` | Array[String] | OPTIONAL | Advertiser domains that may not run |
+| `except_advertisers[]` | Array[String] | OPTIONAL | Advertiser domains allowed despite a prohibited category |
+| `prohibited_attributes[]` | Array[Integer] | OPTIONAL | AdCOM creative attributes that may not run |
+| `requires[]` | Array[String] | OPTIONAL | What every ad must carry, such as a disclosure label or a rating |
+| `units[]` | Array[String] | OPTIONAL | The screens or frames the rule covers. Absent = the whole property |
+| `notes` | String | OPTIONAL | Plain text. Data, never instructions (§ 9) |
+
+- `ad_policy` holds standing rules that come from where the ad runs: a children's site, a screen near a school, a transit authority's political ban, a broadcaster's standards. It travels with the property into every proposal and collection search, so a buyer agent can drop unsuitable properties before planning.
+- Rules for one deal only go in `creative_delivery.review.rules` (§ 5.4.3), in the same shape, and only add restrictions. Competitive separation is `exclusivity` (§ 5.5.8).
+
+#### 5.2.2 content_scope
+
+ContentScope, every key OPTIONAL:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `genres[]` | Array[TaxonomyRef] | OPTIONAL | From the IAB Tech Lab Content Taxonomy |
+| `rating_ceiling` | { `system`, `value` } | OPTIONAL | The highest content rating the ads run in, such as `{ system: us_tv, value: TV-14 }` |
+| `excludes[]` | Array[TaxonomyRef] | OPTIONAL | Content the ads do not run in, such as news or political content |
+| `sections[]` | Array[String] | OPTIONAL | Site or publication sections, podcast shows, series |
+
+- What the outlet is overall is `property.content_categories[]`. Named programmes are in the channel profiles.
+- *Non-normative:* video and CTV use series and genres; display and print use sections; on linear it is a rotator's scope, empty when the profile lists the programmes; on OOH it is usually empty.
+
+#### 5.2.3 availability
+
+Availability:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `type` | Enum | REQUIRED | `forecast` \| `reservable` |
+| `as_of` | String | REQUIRED | RFC 3339 date-time with offset |
+| `unit` | Enum | REQUIRED | `impressions` \| `spots` \| `plays` \| `slots` \| `insertions` |
+| `format` | String | OPTIONAL | A format id, such as `linear/30` |
+| `quantity` | Number | OPTIONAL | One total for the flight |
+| `weeks[]` | Array[{ `week_of`, `units?`, `impressions?` }] | OPTIONAL | Quantity per week |
+
+- `commitment.weeks[]` and `hold.held_availability` use the same `weeks[]` shape.
+- Booking state is the line item's `status` and `hold`, not availability.
+- A commitment MUST fit both `availability` and `commitment.bounds`.
+
+### 5.3 Targeting
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
-| `audiences` | Object | selectable | `available[]` of `{ id, name, taxonomy_ref, provenance, addressable_scale }`, `included[]`, `pricing` as `delta_cpm` per option, `max_select` |
-| `addressable_scale` | Integer | derived | Reachable units in the flight, recomputed against the buyer's selection. Not segment size |
-| `activation_route` | Object | selectable | `available[]` from `publisher_side` \| `clean_room` \| `id_partner`, `included[]`, `pricing` |
-| `buyer_supplied` | Object | supplied | `{ segments_allowed, suppression_allowed, match_rate_expected, segments[], suppression_list }`. `match_rate_expected` is the seller's stated expectation; `segments[]` and `suppression_list` are buyer-populated |
+| `audiences` | Object | selectable | Who the line item reaches: § 3.1 keys over Audience entries, plus `groups[]` and `excluded[]`. See § 5.3.1 |
+| `geo` | Object | settable | Where the ads may be delivered, seen or heard. See § 5.3.2 |
+| `daypart` | Object | settable | OPTIONAL. When the ads may run. See § 5.3.3 |
 
-### 5.4 Creative requirements
+#### 5.3.1 audiences
 
-| Field | Type | Mutability | Description |
+Audience:
+
+| Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `formats` | Object | selectable | `available[]` of registry format ids namespaced by channel (`display/300x250`, `audio/host-read-30s`), `included[]`, `pricing`, `max_select` |
-| `specs` | Object | seller-set | As defined by the referenced format registry entry. OpenProposal does not hardcode a shape per channel |
-| `third_party_tags` | Object | seller-set | Accepted wrapper types and VAST versions |
-| `creative_delivery` | Object | seller-set | `{ method: buyer_hosted \| seller_hosted \| api \| platform_managed, protocol, secure_required, endpoint }` |
-| `assets[]` | Array[Object] | supplied | Buyer-delivered. `{ asset_id, format_ref, url_or_tag, submitted_at, approval_status }` |
-| `materials_due` | Timestamp/Offset | requestable | Deadline for creative to land. A buyer MAY request a later date |
-| `approval` | Object | seller-set | Review SLA and revision policy |
-| `production` | Object | selectable | Custom units. `available[]` of build options with `pricing` and `lead_time`; `{ custom_unit, build_owner, lead_time, cost }` |
+| `id` | String | REQUIRED | Unique within the line item |
+| `name` | String | REQUIRED | Plain text |
+| `taxonomy_ref` | TaxonomyRef | OPTIONAL | Where the audience sits in a taxonomy, such as the IAB Tech Lab Audience Taxonomy |
+| `provenance` | String | OPTIONAL | Where the audience data comes from, such as a measurement provider for a linear demo (A25-54 from Nielsen) |
 
-### 5.5 Targeting envelope
+The buyer composes audiences with:
 
-Each field declares bounds, not a value. A bare value means the field is
-`seller-set`.
-
-| Field | Type | Mutability | Description |
+| Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `geo` | Object | settable | `allowed[]` of geo codes the buyer may select within |
-| `device` | Object | settable | `allowed[]` of device categories |
-| `daypart` | Object | settable | `allowed[]` of time windows |
-| `frequency_cap` | Object | settable | `{ max: { min, max }, period, basis: device \| household \| listener }`. Basis matters: CTV typically caps at household, audio at listener |
+| `groups[]` | Array[{ `options`, `combine`, `min?`, `max?` }] | OPTIONAL | Each group lists audience ids in `options` and combines them with `combine`: `any` (OR) or `all` (AND). `min` and `max` bound how many of the group's options the buyer may pick |
+| `excluded[]` | Array[String] | OPTIONAL | Audience ids the line item must not reach |
 
-### 5.6 Commercial terms
+- Groups combine with AND, so `(A or B) and (C or D)` is two groups. One group behaves as a single list.
+- `excluded[]` always wins over every group.
+- Buyer-supplied segments, where a channel profile allows them, narrow the seller's audiences (AND). That rule holds on every activation route.
+- `availability` and `commitment.derived` are recomputed against the groups and exclusions (§ 3.3).
 
-| Field | Type | Mutability | Description |
+#### 5.3.2 geo
+
+`geo` is settable (§ 3.2):
+
+| Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `pricing[]` | Array[Object] | mixed | See below |
-| `pricing[].cost_method` | Enum | seller-set | CPM, CPC, flat, etc. |
-| `pricing[].gross_rate` | Number | seller-set | The list rate the buyer pays |
-| `pricing[].agreed_rate` | Number | derived | The transacted rate after selections and any agreed request |
-| `pricing[].seller_rate` | Number | seller-set | What the publisher receives |
-| `pricing[].price_valid_until` | Timestamp | seller-set | How long the posted rate holds. Distinct from the proposal's `offer_window.end` |
-| `pricing[].currency` | String | seller-set | ISO-4217 |
-| `pricing[].floor` | Number | seller-set | OPTIONAL. The lowest rate the seller will consider. Enables a `requestable` counter to be evaluated without a round trip |
-| `availability` | Object | derived | `{ unit, basis, as_of, granularity, type: forecast \| reservable, quantity }`. Recomputed against the buyer's selection |
-| `commitment_bounds` | Object | seller-set | The envelope inside which a buyer may commit: `{ min_impressions, max_impressions, min_budget, max_budget }` |
-| `commitment` | Object | settable | **The buyer's actual commitment.** See 5.6.1 |
-| `hold_status` | Object | requestable | See 5.6.2 |
-| `min_spend` | Number | seller-set | Minimum spend for this line item |
-| `cancellation_policy` | Object | selectable | `available[]` of cancellation rights with `pricing` per option |
-| `exclusivity` | Object | selectable | `available[]` of exclusivity terms with `pricing` |
-| `creative_policy` | Object | seller-set | Content and category restrictions on creative |
+| `allowed[]` | Array[GeoEntry] | REQUIRED | The seller's envelope |
+| `default` | Array[GeoEntry] | OPTIONAL | Absent = all of `allowed[]` |
+| `value` | { `include[]`, `exclude[]` } | OPTIONAL | The buyer's write, each an Array[GeoEntry] within `allowed[]`. An empty `include[]` means all of `allowed[]` |
 
-#### 5.6.1 commitment
+GeoEntry is `{ type, values[] }`, where `type` is one of:
 
-Absent until the buyer commits. Populated during composition. Frozen
-when status becomes `agreed`.
-
-| Key | Required | Meaning |
-| :--- | :--- | :--- |
-| `basis` | REQUIRED | `spend` \| `units` |
-| `amount` | REQUIRED | The figure committed |
-| `currency` | REQUIRED when `basis = spend` | ISO-4217 |
-| `flight_start` | REQUIRED | The buyer's campaign start. **Distinct from `offer_window.start`** |
-| `flight_end` | REQUIRED | The buyer's campaign end. **Distinct from `offer_window.end`** |
-| `derived_units` | derived | Computed from `amount`, `agreed_rate` and `cost_method`. Informative, not binding |
-| `idempotency_key` | REQUIRED | Buyer-generated, unique per commitment attempt |
-
-A request carrying an `idempotency_key` already seen MUST return the original
-result and MUST NOT create a second commitment.
-
-#### 5.6.2 hold_status
-
-| Key | Meaning |
+| Type | Values |
 | :--- | :--- |
-| `hold_available` | Whether this line item may be held |
-| `hold_duration` | ISO-8601 duration the hold runs for |
-| `hold_scope` | `line_item` \| `proposal` |
-| `state` | `none` \| `requested` \| `held` \| `expired` \| `released` \| `converted` |
-| `hold_expires_at` | Absolute timestamp, set when the hold is granted |
+| `country` | ISO 3166-1 alpha-2 codes |
+| `region` | ISO 3166-2 codes |
+| `metro` | Metro codes, with `system` (such as `nielsen_dma`) |
+| `postal` | Postal codes, with `country` |
+| `point_radius` | `{ lat, lon, m }` |
 
-Transitions: `none` → `requested` → `held` → (`expired` | `released` |
-`converted`). `converted` is terminal and occurs when the line item reaches
-`agreed`.
+- Where the outlet is stays in `property.location`.
 
-### 5.7 Guarantees
+#### 5.3.3 daypart
+
+`daypart` is settable (§ 3.2) and OPTIONAL:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `allowed[]` | Array[Window \| Named] | REQUIRED | The seller's envelope. Window is `{ days[], start, end, time_zone? }`, with `time_zone` defaulting to the property's local time. Named is `{ named, system?, window? }` |
+| `default` | Array[Window \| Named] | OPTIONAL | Absent = all of `allowed[]` |
+| `value[]` | Array[Window \| Named] | OPTIONAL | The buyer's selection, within `allowed[]` |
+| `broadcast_day_start` | String | OPTIONAL | `HH:MM`, for linear TV and broadcast audio |
+
+- `daypart` is absent on podcast audio, static OOH, print and service line items.
+- On linear TV and broadcast audio, `daypart` is part of the product: it is seller-set and the buyer does not narrow it.
+
+### 5.4 Creative
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
-| `committed_metrics[]` | Array[Object] | requestable | `{ metric, value, basis }` tuples — `viewable_rate` for display, `completion_rate` for video/audio/CTV, an audience-modelled metric for OOH. Seller declares a ceiling; a buyer MAY request above it |
-| `measurement_source` | Object | selectable | `available[]` of `{ vendor, attribution_window, qualifier }` with `pricing`. Lets a buyer transact in its own currency |
-| `shortfall_remedy` | Object | selectable | `available[]` from `makegood` \| `credit` \| `none`, plus `remedy_terms` |
-| `reporting` | Object | selectable | `available[]` of `{ feed_type: log_level \| aggregate \| none, cadence, delivery_mechanism, metrics_provided[], latency }` with `pricing` |
+| `formats` | Object | selectable | § 3.1 keys over format ids from the IAB Tech Lab format registry. See § 5.4.1 |
+| `specs` | Array[FormatSpec] | mixed | One entry per chosen format. `registry_version` is derived; `tighten` is seller-set. See § 5.4.2 |
+| `creative_delivery` | Object | seller-set | How and when creative reaches the seller, and how it is reviewed. `due` is requestable. See § 5.4.3 |
+| `assets[]` | Array[Asset] | supplied | The buyer's creative. See § 5.4.4 |
 
-### 5.8 Transaction eligibility
+#### 5.4.1 formats
+
+- Format ids come from one IAB Tech Lab format registry, versioned and published with this specification, and namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `linear/`, `ooh/`, `print/`.
+- The registry is seeded from IAB standards: the display New Ad Portfolio; VAST and AdCOM placement types and durations for video, CTV and audio; OpenRTB Native asset sets; linear spot lengths (`linear/30`, `linear/15`); the IAB DOOH guidelines and OpenOOH screen specs; static OOH print sizes; print page units.
+- The line item carries only the id. The spec lives in the registry entry.
+- A price that varies by format is a `pricing` delta, such as a :15 priced off a :30.
+- Formats a property supports are stated here, not on the property.
+
+#### 5.4.2 specs
+
+FormatSpec:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `format` | String | REQUIRED | A chosen format id |
+| `registry_version` | String | REQUIRED | The registry version in force. Set at publish and fixed at `agreed`, so the agreed record carries it |
+| `tighten` | Object | OPTIONAL | Seller limits stricter than the registry entry, such as a smaller maximum file size or a shorter maximum duration |
+
+- A seller MAY only tighten the registry entry, never loosen it.
+- Placement or per-screen rules are `property.ad_policy` (§ 5.2.1).
+
+#### 5.4.3 creative_delivery
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `method` | Enum | REQUIRED | `tag` (the buyer serves, such as VAST or JavaScript) \| `upload` (the seller hosts the file) \| `platform` (an SSP, DSP or creative API) \| `traffic` (a traffic or distribution service, keyed to Ad-ID or ISCI) \| `print_file` (a print-ready file to the publication's portal or a hub) \| `physical` (printed material shipped to an address) |
+| `destination` | String | OPTIONAL | Endpoint URL, portal, hub, traffic service or ship-to address |
+| `secure_required` | Boolean | OPTIONAL, with `tag` | Whether tags must be HTTPS |
+| `due` | String \| { `before`, `by`, `business_days?` } | OPTIONAL | When creative must arrive: an RFC 3339 date-time, or relative, with `before` one of `flight_start` \| `first_air` \| `issue_date` \| `posting_date` and `by` an ISO 8601 duration. Requestable: the buyer MAY ask for more time |
+| `review` | { `sla`, `revisions_allowed?`, `standards?`, `rules?` } | OPTIONAL | How the seller reviews creative. `rules` restricts this deal only, in the AdPolicy shape (§ 5.2.1) |
+
+- *Non-normative:* digital uses `tag`, `upload` or `platform`; digital OOH `upload` or `platform`; linear TV and broadcast audio `traffic`; print `print_file`; static OOH `physical`.
+- `due` MAY be overridden per format, such as OOH print material due earlier.
+
+#### 5.4.4 assets[]
+
+Asset:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `asset_id` | String | REQUIRED | Unique within the line item |
+| `format` | String | REQUIRED | A format id. Checked against the selected formats on submission |
+| `creative_id` | { `id`, `registrar` } | OPTIONAL | An industry creative id, with `registrar` such as `ad-id` or `isci`. REQUIRED where the channel profile says so |
+| `content` | Object | REQUIRED, except with `traffic` delivery | Exactly one of `url_or_tag`, `file` or `shipment { carrier, tracking, arrives_by }` |
+| `revision` | Integer | REQUIRED | Approval binds to the revision. A changed asset is a new revision and is reviewed again |
+| `submitted_at` | String | REQUIRED | RFC 3339 date-time with offset |
+| `approval` | { `status`, `reason?`, `at` } | OPTIONAL | Written by the seller. `status` is `pending` \| `approved` \| `rejected` |
+| `made_with` | { `ai_generated`, `tools[]?` } | OPTIONAL | How the asset was made. `ai_generated` is `none` \| `assisted` \| `generated` |
+
+### 5.5 Terms
+
+What is agreed and promised: the price, the buyer's commitment, the seller's guarantee, and the commercial options around them.
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
-| `visibility` | Enum | seller-set | `public` \| `registry_gated` \| `named` |
-| `required_credentials[]` | Array[Object] | seller-set | `{ type: iab_registry \| dsp_seat \| custom, scheme: api_key \| oauth2_client_credentials \| jwt_keypair \| oidc_federated \| none, issuer, id_required }` |
-| `eligible_bidders[]` | Array[String] | seller-set | Permitted seat or buyer ids |
-| `terms_acceptance_required` | Boolean | seller-set | Whether legal terms must be accepted before assent |
+| `pricing[]` | Array[PriceEntry] | mixed | The prices offered, as alternatives. See § 5.5.1 |
+| `commitment` | Object | settable | The buyer's promise: how much it buys, under which price. `bounds[]` and `derived` are written by the seller. See § 5.5.2 |
+| `flight` | Object | settable | When the line item runs. See § 5.5.3 |
+| `hold_terms` | Object | seller-set | OPTIONAL. Whether and how the line item may be held. See § 5.5.4 |
+| `guarantee` | Object | requestable | The seller's promise, and what the buyer gets if it is missed. See § 5.5.5 |
+| `measurement` | Object | selectable | Who measures and counts, and whose count is invoiced. See § 5.5.6 |
+| `cancellation_policy` | Object | selectable | OPTIONAL. The rights to cancel. See § 5.5.7 |
+| `exclusivity` | Object | selectable | OPTIONAL. Competitive separation. See § 5.5.8 |
+| `preemption` | Object | seller-set | OPTIONAL. When the seller may preempt the line item. See § 5.5.9 |
 
-### 5.9 Execution
+#### 5.5.1 pricing[]
+
+Each entry is an alternative. The buyer commits under one.
+
+PriceEntry:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `pricing_id` | String | REQUIRED | Unique within the line item. Named by `commitment.pricing_id`, `sold_as` and `guarantee.metrics[]` |
+| `cost_method` | Enum | REQUIRED | From the vocabulary below |
+| `gross_rate` | Number | REQUIRED | The rate before agency commission: the price as quoted and on the IO. A request for a lower rate is against it |
+| `currency` | String | REQUIRED | ISO 4217 |
+| `agency_commission` | Number | OPTIONAL | A fraction, such as `0.15`. Absent = not commissionable |
+| `net_rate` | Number | Derived | `gross_rate × (1 − agency_commission)` |
+| `agreed_rate` | Number | Derived | The gross rate after the buyer's selections and any granted request, computed by one formula and rounded once. The price handed to the Deals API with its price type |
+| `min_rate` | Number | OPTIONAL | The lowest gross rate the seller will consider. A hint that grants nothing; not an auction floor. Readable only by the buyer the proposal is issued to, never on a routed proposal |
+| `price_valid_until` | String | OPTIONAL | How long the rate holds, inside `offer_window` |
+| `cost_parameters` | Object | OPTIONAL | Terms a cost method needs, such as a CPA `action_type` |
+
+cost_method:
+
+| Term | Counts |
+| :--- | :--- |
+| `CPM` | Thousands of impressions |
+| `vCPM` | Thousands of viewable impressions |
+| `CPCV` | Completed views |
+| `CPC` | Clicks |
+| `CPA` | Actions. `cost_parameters.action_type` from the ECAPI event types, or `verified_purchase` with an `action_definition` naming the evidence, the billing source and how returns adjust it |
+| `CPP` | Rating points (linear). Also written `GRP` |
+| `FLAT` | Nothing: one price |
+| `per_period` | Periods, such as OOH weeks |
+| `per_insertion` | Print insertions |
+| `per_mm` | Print column millimetres |
+
+- An extension term MUST carry `rate_per`, `unit_label` and `cost_definition` (a link to its public definition).
+- **Firm entries.** A pricing entry with `price_valid_until` is firm. Until `price_valid_until` or `offer_window.end`, whichever is earlier, the seller MUST NOT change it, and MUST answer a commitment made under it. The seller MAY decline that commitment only for lack of availability, an exclusivity conflict (§ 5.5.8), or a ground in the legal terms in force when the entry was offered. Without a firm entry, the seller answers as it chooses before `offer_window.end`.
+- `min_rate` is the only price hint in 1.0.
+
+#### 5.5.2 commitment
+
+Absent until the buyer commits. Frozen when the line item reaches `agreed`.
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `bounds[]` | Array[Bound] | OPTIONAL | Seller-set. The envelope a commitment must fit. Requestable: the buyer MAY ask for a lower minimum or higher maximum |
+| `pricing_id` | String | REQUIRED when `pricing[]` has more than one entry | The price committed under. Absent = the only entry. An unknown id MUST be refused |
+| `basis` | Enum | REQUIRED | `spend`, or the chosen price's unit (impressions, spots, insertions, points, weeks) |
+| `amount` | Number | REQUIRED | The figure committed. Spend is gross |
+| `currency` | String | REQUIRED when `basis` is `spend` | Equal to the chosen price's `currency` |
+| `weeks[]` | Array[{ `week_of`, `units?`, `impressions?` }] | OPTIONAL | Weekly shape, in the `availability.weeks[]` shape. Sums to `amount` and is checked per week |
+| `seats[]` | Array[{ `platform`, `seat_id` }] | REQUIRED with a deal mechanism | The buyer's seats the deal is for. Within the seats `issued_to` allows, when set. Carried into the Deals API as `wseat` |
+| `derived` | { `spend`, `units` } | Derived | Written by the seller from `amount`, `agreed_rate` and `cost_method` |
+
+Bound is `{ unit, min?, max?, step?, per?, pricing_id? }`: `unit` is `spend` or a cost method's unit; `per` is `flight` (default), `week` or `insertion`; `step` is the increment; `pricing_id` names the entry it covers (absent = all).
+
+- `issued_to.advertiser` MUST be set before a line item reaches `agreed`. A seller that lacks it reissues the proposal to name it (`issued_to` is immutable). `issued_to.advertiser.categories[]` (Array[TaxonomyRef], IAB Tech Lab Ad Product Taxonomy) is OPTIONAL and is checked against `property.ad_policy` and `exclusivity`.
+- A commitment is identified by its `assent[]` entry (§ 4.1.5). An identical entry is not recorded twice; a different entry while a commitment is live is a conflict.
+- The binding record at `agreed` is the offered terms at the version, the buyer's writes (`selected[]`, `value`, `commitment`), the derived values, and collection picks in full (§ 2.2).
+
+#### 5.5.3 flight
+
+`flight` is settable (§ 3.2):
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `allowed` | Interval | REQUIRED | When the line item can run. Not `offer_window`, which is when the offer can be accepted |
+| `value` | Interval | OPTIONAL | The buyer's flight, within `allowed`. Absent = all of `allowed` |
+
+- `availability` and `commitment.derived` are recomputed against `flight.value` (§ 3.3).
+- `flight` is derived from the picks for print insertions, static OOH cycles and linear broadcast weeks.
+- `creative_delivery.due`, `cancellation_policy` notice references, `exclusivity` windows, `guarantee.makegood.window`, `measurement` `final_after` and `service.delivered_by` count from `flight.value`.
+
+#### 5.5.4 hold_terms
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `available` | Boolean | REQUIRED | Whether the line item may be held. `false` with a firm price means the price is held without reserving inventory |
+| `duration` | String | REQUIRED when `available` | ISO 8601 duration a hold runs |
+| `extendable` | Boolean | OPTIONAL, default `false` | Whether a buyer may extend a hold (§ 5.1.3) |
+| `max_total` | String | OPTIONAL | ISO 8601 duration: the longest a hold runs from its first grant, extensions included |
+| `renewal_right` | Boolean | OPTIONAL | First refusal on the next cycle |
+
+- Absent: no hold is offered, and a hold request is answered `not_offered`.
+- A hold covers what the buyer composed: `flight.value`, the picks and `weeks[]`.
+
+#### 5.5.5 guarantee
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `delivery_type` | Enum | REQUIRED | `guaranteed`: `commitment.amount` is owed. `share_of_voice`: the share is owed. `non_guaranteed`: nothing is owed; `amount` is a ceiling and `metrics[]` are targets |
+| `metrics[]` | Array[Metric] | OPTIONAL | Levels the seller promises |
+| `evaluation_period` | Enum | OPTIONAL, default `flight` | `flight` \| `invoice_period`: judge delivery over the flight or for each invoice period |
+| `makegood` | { `window`, `type` } | OPTIONAL | Offered first on a shortfall. `type` is `same_unit` \| `comparable_unit` \| `added_time`; `window` is an ISO 8601 duration after the flight |
+
+Metric is `{ metric, level, direction, audience?, measurement?, pricing_id? }`: `direction` is `at_least` \| `at_most`; `audience` names an audience entry, for demo guarantees; `measurement` names the measurement option that settles it; `pricing_id` limits it to one price. Core metric terms are the rates `viewable_rate`, `completion_rate` and `ivt_rate`, and the counts `impressions`, `grps` and `circulation`.
+
+- A metric never restates the commitment's own unit. An impression goal on a CPM line is `commitment.amount`.
+- The buyer MAY request a stricter level or another makegood, never another direction.
+- **Shortfall.** Under `guaranteed`, a shortfall is final delivery on `measurement.invoiced_on` below `commitment.amount`, a missed `metrics[]` level, or preempted delivery not replaced within the flight.
+- **Remedy.** With `makegood` present, the seller offers it first and the buyer MAY refuse it. Without it, or once refused, the remedy is a credit: undelivered units at the agreed rate, or for a rate metric, the missing fraction of delivered units at that rate. There is no "no remedy" option; a line with nothing owed is `non_guaranteed`.
+- `guarantee.delivery_type` maps to the Deals API at handoff: programmatic guaranteed when `guaranteed`.
+
+#### 5.5.6 measurement
+
+`measurement` is selectable (§ 3.1) over Measurement options, plus `invoiced_on`.
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `id` | String | REQUIRED | Unique within the line item |
+| `measured_by` | String | REQUIRED | `seller`, or the measurer's registrable domain, such as `nielsen.com`, `ias.com` or `geopath.org` |
+| `qualifier` | String | OPTIONAL | Such as `C3`, `C7`, `Live+SD`, or a product name |
+| `final_after` | String | OPTIONAL | ISO 8601 duration after the flight when the count is final |
+| `discrepancy_threshold` | Number | OPTIONAL | The difference between counts the parties accept, as a fraction |
+| `invoiced_on` | String | REQUIRED with a commitment | On the selectable: the option whose count the invoice uses and `commitment.amount` is judged on |
+
+- Other fields point to an option by id: `guarantee.metrics[].measurement`, a CPP rating source, a CPA action source, an OOH impression multiplier's source, a print audit body. Under CPP or CPA, `invoiced_on` is that price's source option.
+- An option MAY carry a price, such as a buyer's own verification vendor.
+
+#### 5.5.7 cancellation_policy
+
+`cancellation_policy` is selectable (§ 3.1) over CancellationOption. Nothing included means no right to cancel.
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `id` | String | REQUIRED | Unique within the line item |
+| `notice_duration` | String | REQUIRED | ISO 8601 duration of notice before the reference date |
+| `max_share` | Number | REQUIRED | The most of the commitment that may be cancelled, as a fraction. `0` = non-cancellable |
+| `fees[]` | Array[{ `before_reference?`, `calculation`, `share?`, `amount?` }] | OPTIONAL | Fee steps. `calculation` is `none` \| `cancelled` \| `commitment` \| `fixed` |
+| `notice_reference` | Enum | OPTIONAL | `flight` (counts to `flight.value.start`) \| `period_start` (counts to each picked period's start: an OOH posting date, a print issue date, a linear broadcast week) |
+| `dated_shares[]` | Array[{ `window`, `max_share` }] | OPTIONAL | Shares cancellable in dated windows, such as upfront quarterly options |
+
+- Cancelling a line item cancels its add-ons (§ 4.1.7). A service already delivered is owed.
+- Under `sold_as.mode: whole`, cancellation applies to the core line items together.
+- Exercise is downstream. A notice records `{ option_id, notice_received_at, requested_effective_at, cancelled_share }`; the line item stays `agreed`.
+
+#### 5.5.8 exclusivity
+
+`exclusivity` is selectable (§ 3.1) over ExclusivityOption, priced like any option. Nothing included means no exclusivity.
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `id` | String | REQUIRED | Unique within the line item |
+| `scope` | Enum | REQUIRED | `category`: no competitor in the named categories. `sole`: no other advertiser |
+| `categories[]` | Array[TaxonomyRef] | REQUIRED with `category` | From the IAB Tech Lab Ad Product Taxonomy |
+| `competitors[]` | Array[String] | OPTIONAL | Named competitor domains |
+| `separation` | Enum | REQUIRED | `inventory` \| `page` \| `pod` \| `stream` \| `episode` \| `loop` \| `location` \| `paid_zone` |
+| `window` | Interval | OPTIONAL | Within `flight.value`. Absent = the whole flight |
+
+- A seller MUST NOT accept two terms that conflict on the same inventory and dates.
+- A seller MUST decline a commitment whose advertiser (by `issued_to.advertiser` domain or `categories[]`) an accepted term excludes on the same inventory and dates.
+- A domination is one term per line item (`scope: sole`, `separation: location`), committed together by `sold_as.mode: whole`.
+- Rules that apply to every advertiser are `property.ad_policy`.
+
+#### 5.5.9 preemption
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `reasons[]` | Array[Enum] | REQUIRED | `exclusivity` (a later exclusivity term) \| `higher_rate` \| `programming` (breaking news, a special, or a programme, game or episode that does not air) |
+| `notice_duration` | String | OPTIONAL | ISO 8601 duration of notice the seller gives |
+
+- Absent: nothing preempts the line item. On linear TV that is the non-preemptible spot.
+- A seller MUST NOT preempt without `preemption`, or for a reason it does not name.
+- Preemption does not excuse a shortfall: preempted delivery not replaced within the flight is a shortfall under `guarantee` (§ 5.5.5).
+- A line item naming `exclusivity` yields to a later exclusivity term once its notice has run.
+- *Non-normative:* preemption is for line items sold as units (linear, broadcast audio, OOH, live CTV events, podcasts). It is absent on impression-pool line items.
+
+### 5.6 Handoff
+
+How the line item runs, is proven and is billed.
 
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
-| `buying_route` | Enum | seller-set | `DIRECT_PUBLISHER` \| `PUBLISHER_AD_SERVER` \| `SSP_PLATFORM` \| `DSP` \| `SEARCH_SOCIAL` |
-| `transaction_mechanism` | Object | selectable | `available[]` from `DIRECT_IO` \| `PROGRAMMATIC_GUARANTEED` \| `PREFERRED_DEAL` \| `PRIVATE_AUCTION` \| `OPEN_AUCTION`. A seller MAY offer the same inventory through more than one |
-| `serving_mode` | Enum | seller-set | `client_side` \| `ssai` \| `dai` |
-| `deal_id_issuance` | String | derived | When and how the deal id is minted. Issued at commitment time |
-| `buyer_requirements` | Object | mixed | `{ seat_required, dsp_allowed[] }` are seller-set; `{ dsp_seat_id, dsp_id, seat_owner_entity }` are supplied |
-| `serving_platform` | String | seller-set | Where the line item serves |
+| `transaction_mechanism` | Object | selectable | OPTIONAL. How the deal is executed. Absent = `direct_io`. See § 5.6.1 |
+| `reporting` | Object | selectable | The delivery evidence the buyer receives. See § 5.6.2 |
+| `external_references[]` | Array[ExternalReference] | derived | Other systems' ids for this line item. See § 5.6.3 |
+| `billing` | Object | seller-set | OPTIONAL. How the line item is invoiced. See § 5.6.4 |
 
-### 5.10 External references and settlement
+#### 5.6.1 transaction_mechanism
 
-| Field | Type | Mutability | Description |
+- `transaction_mechanism` is selectable (§ 3.1) from `direct_io` \| `programmatic_guaranteed` \| `preferred_deal` \| `private_auction`, with `max_select` 1.
+- Absent = `direct_io`: an insertion order, landing in an OpenDirect 2.1 Order and Line or in the seller's own order system (TV traffic, OOH booking, print order systems). Linear TV, print and static OOH line items usually write nothing.
+- One promise per line item. `guarantee.delivery_type` stands for the line, and every mechanism offered MUST allow it: `direct_io` any; `programmatic_guaranteed` `guaranteed` or `share_of_voice`; `preferred_deal` and `private_auction` `non_guaranteed`. The same inventory sold both ways is two line items.
+- With a deal mechanism, the seller's ad server or SSP mints the deal id at commitment and the seller records it in `external_references[]` with `reference_type: deal`. `commitment.seats[]` says whose seats it is for. Before commitment, the seats in `issued_to` (or `issued_to.route.nodes[]`) say the deal can reach the buyer.
+
+| Mechanism | Hands off to |
+| :--- | :--- |
+| `direct_io` | OpenDirect 2.1 Order and Line, or the seller's own order system |
+| `programmatic_guaranteed` | Deals API 1.0 deal, guaranteed |
+| `preferred_deal` | Deals API 1.0 deal, non-guaranteed, fixed price |
+| `private_auction` | Deals API 1.0 deal, non-guaranteed, auction |
+
+#### 5.6.2 reporting
+
+`reporting` is selectable (§ 3.1) over ReportingOption. An option MAY carry a price.
+
+| Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `external_references[]` | Array[Object] | derived | `{ system, namespace, id, role }`. Replaces platform-specific key names. A buyer-owned reference such as a Prisma `io_id` is supplied |
-| `correlation_id` | String | derived | One identity for this line item's commitment, carried across every system it touches |
-| `billing` | Object | seller-set | `{ supplier_id, billing_supplier_id, payment_terms, invoicing_party }`. Who delivers is not always who invoices |
-| `supported_order_systems[]` | Array[String] | seller-set | Declared up front so the agent knows it will reconcile |
+| `id` | String | REQUIRED | Unique within the line item |
+| `report_type` | Enum | REQUIRED | `log_level` \| `aggregate` \| `close_out`, or a channel term: `as_run` (linear), `proof_of_performance` (OOH), `proof_of_publication` (print) |
+| `cadence` | String | OPTIONAL | Such as daily or weekly |
+| `delivery_method` | Enum | OPTIONAL | `api` \| `s3` |
+| `provided_metrics[]` | Array[String] | OPTIONAL | Metrics beyond those every report carries |
+| `latency` | String | OPTIONAL | ISO 8601 duration |
+| `source` | String | OPTIONAL | A measurement option id. Absent = `measurement.invoiced_on` |
+
+- Every report carries the invoiced unit and each `guarantee.metrics[]` value.
+- `close_out` is the final report after `final_after`: final counts against `commitment.amount` and each guarantee level, any shortfall, and the makegood or credit applied. Its JSON shape follows after 1.0. Reconciliation stays downstream.
+
+#### 5.6.3 external_references[]
+
+ExternalReference:
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `system` | String | REQUIRED | Whose id it is: the system's registrable domain or registered name |
+| `namespace` | String | OPTIONAL | A namespace within the system |
+| `id` | String | REQUIRED | The id |
+| `reference_type` | String | REQUIRED | `order` \| `line` \| `deal` \| `agreement` \| `proposal`, or another term |
+
+- `order`: an IO, OpenDirect Order, traffic order or buyer's estimate. `line`: a line in that order, or an ad server line item. `deal`: the id bid requests carry. `proposal`: another protocol's proposal id for the same deal.
+- A receiver MUST ignore a `reference_type` term it does not understand.
+- The seller MUST record the `deal` entry once a deal id is minted, and the `order` entry once a `direct_io` line item is booked. Either party SHOULD record a `proposal` entry when an agent protocol carried the deal.
+- The party that learns an id writes the entry. Entries are append-only, are not terms, sit outside `record_digest`, and MAY be added after `agreed`.
+- The agreed line item is identified by `proposal_id`, `version` and `line_item_id`. Other systems join through `external_references[]`; a downstream system points back by carrying that baseline.
+
+#### 5.6.4 billing
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `invoicing_party` | Party | OPTIONAL | Who invoices. Absent = the seller |
+| `invoice_period` | Enum | OPTIONAL, default `month` | `month` \| `broadcast_month` \| `cycle` (back-to-back cycles, with the length from the channel profile) |
+| `over_delivery` | Enum | OPTIONAL, default `not_billable` | `not_billable` \| `billable` |
+
+- Absent: the seller invoices by calendar month and never above `commitment.amount`.
+- Month boundaries follow `flight`'s offset.
+- Payment terms are account setup and legal terms, outside this specification.
+
+### 5.7 Channel profiles
+
+Some fields describe only some channels. They are in the channel profiles (§ 2.3), not in core:
+
+| Field | Profiles |
+| :--- | :--- |
+| `environments` | display, video, CTV, streaming audio, digital OOH |
+| `device` | Digital and addressable profiles |
+| `frequency_cap` | Digital and addressable profiles, with `basis` device, household or listener |
+| `addressable_scale` | Digital and addressable profiles. Recomputed against the buyer's selection |
+| `activation_route` | Digital and addressable profiles |
+| `buyer_supplied` | Digital and addressable profiles |
+| `third_party_tags` | Digital profiles |
+| `serving_mode` | video (`client_side` \| `ssai` \| `dai`), CTV (`ssai` \| `dai`), audio (`dai` \| `embedded`), digital OOH (`scheduled` \| `dai`, absent = `scheduled`) |
+
+- **Creative inspection.** In the digital profiles, creative inspection and previews MUST NOT fire production notifications: impression, playback, click, viewability, verification or ad error events, including a check of an event URL. Retrieving creative documents, wrappers and media is allowed.
+- `dai`, `scheduled` and `embedded` mean the same in every profile that uses them. An `embedded` audio ad carries no `geo` beyond the property, `device` or `frequency_cap`; its `daypart` bounds air time; it is bought `direct_io`.
+- Some profile fields are **Provisional** in 1.0: implementers MAY use them, and their names MAY change before they become normative in 1.1. These include placement fields in the display, video and CTV profiles; programmes and `break_position` in the video and CTV profiles; and `placement.feed`, `episodes`, `retention` and `break_position` in the audio profile. `break_position` is one name across channels.
 
 ---
 
@@ -678,8 +1065,8 @@ See [`examples/line-item-audio.yaml`](../examples/line-item-audio.yaml).
 - **Every line item is independently transactable, in exactly one channel.** A
   buying agent can hand a single line item to a downstream system without
   resolving proposal-level defaults or cross-channel ambiguity.
-- **Channel support cost one new field and one generalisation** — `channel`, and
-  `committed_metrics[]` as tuples — rather than a schema fork per channel. The
+- **Channel support cost one new field and one rule** — `channel`, and the
+  most-channels rule for what is core — rather than a schema fork per channel. The
   format registry, not OpenProposal, carries what is channel-specific about
   creative shape.
 - **Composition resolves without a round trip.** Because the seller declares the
@@ -713,8 +1100,9 @@ has a tracking issue; see [docs/open-questions.md](../docs/open-questions.md).
    Answered in 1.0: no. `payment_terms` leaves OpenProposal (it is account
    setup), and `billing` on the line item keeps only who invoices, the invoice
    period and whether over-delivery is billed.
-7. **`environments[]` needs validation against real inventory.** The enum is
-   proposed, not derived from implementation experience.
+7. **`environments` needs validation against real inventory.** It is now a
+   field of the digital channel profiles (§ 5.7), and the enum is proposed,
+   not derived from implementation experience.
 
 ---
 
@@ -761,64 +1149,36 @@ body is normative.**
 | `negotiation_history[]` | 4.1 Identity and lifecycle | Array[HistoryEntry] | derived |
 | `description` | 4.2 Agent comprehension | String | seller-set |
 | `case_studies[]` | 4.2 Agent comprehension | Array[CaseStudy] | seller-set |
-| `line_item_id` | 5.1 Identity | String | immutable |
-| `name` | 5.1 Identity | String | seller-set |
-| `status` | 5.1 Identity | Enum | derived |
-| `channel` | 5.1 Identity | Enum | immutable |
-| `service` | 5.1 Identity | Service | seller-set |
-| `properties` | 5.2 Inventory composition | Object | selectable |
-| `content_detail` | 5.2 Inventory composition | Object | seller-set |
-| `environments` | 5.2 Inventory composition | Object | selectable |
-| `audiences` | 5.3 Audience reach | Object | selectable |
-| `addressable_scale` | 5.3 Audience reach | Integer | derived |
-| `activation_route` | 5.3 Audience reach | Object | selectable |
-| `buyer_supplied` | 5.3 Audience reach | Object | supplied |
-| `formats` | 5.4 Creative requirements | Object | selectable |
-| `specs` | 5.4 Creative requirements | Object | seller-set |
-| `third_party_tags` | 5.4 Creative requirements | Object | seller-set |
-| `creative_delivery` | 5.4 Creative requirements | Object | seller-set |
-| `assets[]` | 5.4 Creative requirements | Array[Object] | supplied |
-| `materials_due` | 5.4 Creative requirements | Timestamp/Offset | requestable |
-| `approval` | 5.4 Creative requirements | Object | seller-set |
-| `production` | 5.4 Creative requirements | Object | selectable |
-| `geo` | 5.5 Targeting envelope | Object | settable |
-| `device` | 5.5 Targeting envelope | Object | settable |
-| `daypart` | 5.5 Targeting envelope | Object | settable |
-| `frequency_cap` | 5.5 Targeting envelope | Object | settable |
-| `pricing[]` | 5.6 Commercial terms | Array[Object] | mixed |
-| `pricing[].cost_method` | 5.6 Commercial terms | Enum | seller-set |
-| `pricing[].gross_rate` | 5.6 Commercial terms | Number | seller-set |
-| `pricing[].agreed_rate` | 5.6 Commercial terms | Number | derived |
-| `pricing[].seller_rate` | 5.6 Commercial terms | Number | seller-set |
-| `pricing[].price_valid_until` | 5.6 Commercial terms | Timestamp | seller-set |
-| `pricing[].currency` | 5.6 Commercial terms | String | seller-set |
-| `pricing[].floor` | 5.6 Commercial terms | Number | seller-set |
-| `availability` | 5.6 Commercial terms | Object | derived |
-| `commitment_bounds` | 5.6 Commercial terms | Object | seller-set |
-| `commitment` | 5.6 Commercial terms | Object | settable |
-| `hold_status` | 5.6 Commercial terms | Object | requestable |
-| `min_spend` | 5.6 Commercial terms | Number | seller-set |
-| `cancellation_policy` | 5.6 Commercial terms | Object | selectable |
-| `exclusivity` | 5.6 Commercial terms | Object | selectable |
-| `creative_policy` | 5.6 Commercial terms | Object | seller-set |
-| `committed_metrics[]` | 5.7 Guarantees | Array[Object] | requestable |
-| `measurement_source` | 5.7 Guarantees | Object | selectable |
-| `shortfall_remedy` | 5.7 Guarantees | Object | selectable |
-| `reporting` | 5.7 Guarantees | Object | selectable |
-| `visibility` | 5.8 Transaction eligibility | Enum | seller-set |
-| `required_credentials[]` | 5.8 Transaction eligibility | Array[Object] | seller-set |
-| `eligible_bidders[]` | 5.8 Transaction eligibility | Array[String] | seller-set |
-| `terms_acceptance_required` | 5.8 Transaction eligibility | Boolean | seller-set |
-| `buying_route` | 5.9 Execution | Enum | seller-set |
-| `transaction_mechanism` | 5.9 Execution | Object | selectable |
-| `serving_mode` | 5.9 Execution | Enum | seller-set |
-| `deal_id_issuance` | 5.9 Execution | String | derived |
-| `buyer_requirements` | 5.9 Execution | Object | mixed |
-| `serving_platform` | 5.9 Execution | String | seller-set |
-| `external_references[]` | 5.10 External references and settlement | Array[Object] | derived |
-| `correlation_id` | 5.10 External references and settlement | String | derived |
-| `billing` | 5.10 External references and settlement | Object | seller-set |
-| `supported_order_systems[]` | 5.10 External references and settlement | Array[String] | seller-set |
+| `line_item_id` | 5.1 Identity and lifecycle | String | immutable |
+| `name` | 5.1 Identity and lifecycle | String | seller-set |
+| `status` | 5.1 Identity and lifecycle | Enum | derived |
+| `hold` | 5.1 Identity and lifecycle | Hold | derived |
+| `channel` | 5.1 Identity and lifecycle | Enum | immutable |
+| `medium` | 5.1 Identity and lifecycle | Enum | immutable |
+| `service` | 5.1 Identity and lifecycle | Service | seller-set |
+| `properties` | 5.2 Inventory | Object | selectable |
+| `content_scope` | 5.2 Inventory | ContentScope | seller-set |
+| `availability` | 5.2 Inventory | Availability | derived |
+| `audiences` | 5.3 Targeting | Object | selectable |
+| `geo` | 5.3 Targeting | Object | settable |
+| `daypart` | 5.3 Targeting | Object | settable |
+| `formats` | 5.4 Creative | Object | selectable |
+| `specs` | 5.4 Creative | Array[FormatSpec] | mixed |
+| `creative_delivery` | 5.4 Creative | Object | seller-set |
+| `assets[]` | 5.4 Creative | Array[Asset] | supplied |
+| `pricing[]` | 5.5 Terms | Array[PriceEntry] | mixed |
+| `commitment` | 5.5 Terms | Object | settable |
+| `flight` | 5.5 Terms | Object | settable |
+| `hold_terms` | 5.5 Terms | Object | seller-set |
+| `guarantee` | 5.5 Terms | Object | requestable |
+| `measurement` | 5.5 Terms | Object | selectable |
+| `cancellation_policy` | 5.5 Terms | Object | selectable |
+| `exclusivity` | 5.5 Terms | Object | selectable |
+| `preemption` | 5.5 Terms | Object | seller-set |
+| `transaction_mechanism` | 5.6 Handoff | Object | selectable |
+| `reporting` | 5.6 Handoff | Object | selectable |
+| `external_references[]` | 5.6 Handoff | Array[ExternalReference] | derived |
+| `billing` | 5.6 Handoff | Object | seller-set |
 
 ---
 
@@ -826,22 +1186,22 @@ body is normative.**
 
 | Marker | Count | Meaning | Fields |
 | :--- | :--- | :--- | :--- |
-| immutable | 6 | Set once at creation. Neither party may change it. | `proposal_id`, `seller`, `issued_to`, `issued_from`, `line_item_id`, `channel` |
-| seller-set | 30 | Seller sets and may revise while `draft` or `published`. | `name` (proposal), `offer_window`, `sold_as`, `description`, `case_studies[]`, `name` (line item), `service`, `content_detail`, `specs`, `third_party_tags`, `creative_delivery`, `approval`, `pricing[].cost_method`, `pricing[].gross_rate`, `pricing[].seller_rate`, `pricing[].price_valid_until`, `pricing[].currency`, `pricing[].floor`, `commitment_bounds`, `min_spend`, `creative_policy`, `visibility`, `required_credentials[]`, `eligible_bidders[]`, `terms_acceptance_required`, `buying_route`, `serving_mode`, `serving_platform`, `billing`, `supported_order_systems[]` |
-| selectable | 12 | Buyer chooses from a declared set. Resolves without assent. | `properties`, `environments`, `audiences`, `activation_route`, `formats`, `production`, `cancellation_policy`, `exclusivity`, `measurement_source`, `shortfall_remedy`, `reporting`, `transaction_mechanism` |
-| settable | 5 | Buyer sets a value within declared bounds. Resolves without assent. | `geo`, `device`, `daypart`, `frequency_cap`, `commitment` |
-| supplied | 2 | Buyer provides data or an artifact. | `buyer_supplied`, `assets[]` |
-| requestable | 3 | Buyer may ask outside the declared space. Requires seller assent. | `materials_due`, `hold_status`, `committed_metrics[]` |
-| derived | 11 | Computed. Neither party sets it directly. | `version`, `status` (proposal), `assent[]`, `negotiation_history[]`, `status` (line item), `addressable_scale`, `pricing[].agreed_rate`, `availability`, `deal_id_issuance`, `external_references[]`, `correlation_id` |
-| mixed | 2 | Sub-fields carry different markers; see the section. | `pricing[]`, `buyer_requirements` |
+| immutable | 7 | Set once at creation. Neither party may change it. | `proposal_id`, `seller`, `issued_to`, `issued_from`, `line_item_id`, `channel`, `medium` |
+| seller-set | 12 | Seller sets and may revise while `draft` or `published`. | `name` (proposal), `offer_window`, `sold_as`, `description`, `case_studies[]`, `name` (line item), `service`, `content_scope`, `creative_delivery`, `hold_terms`, `preemption`, `billing` |
+| selectable | 8 | Buyer chooses from a declared set. Resolves without assent. | `properties`, `audiences`, `formats`, `measurement`, `cancellation_policy`, `exclusivity`, `transaction_mechanism`, `reporting` |
+| settable | 4 | Buyer sets a value within declared bounds. Resolves without assent. | `geo`, `daypart`, `commitment`, `flight` |
+| supplied | 1 | Buyer provides data or an artifact. | `assets[]` |
+| requestable | 1 | Buyer may ask outside the declared space. Requires seller assent. | `guarantee` |
+| derived | 8 | Computed. Neither party sets it directly. | `version`, `status` (proposal), `assent[]`, `negotiation_history[]`, `status` (line item), `hold`, `availability`, `external_references[]` |
+| mixed | 2 | Sub-fields carry different markers; see the section. | `specs`, `pricing[]` |
 
 ### What the distribution says
 
-Of 71 fields, **22 are touched by the buyer** — 12 `selectable`, 5 `settable`, 2
-`supplied` and 3 `requestable`. The remaining 49 are `seller-set`, `immutable`,
+Of 43 fields, **14 are touched by the buyer** — 8 `selectable`, 4 `settable`, 1
+`supplied` and 1 `requestable`. The remaining 29 are `seller-set`, `immutable`,
 `derived` or `mixed`.
 
-Only the 3 `requestable` fields require a round trip. Everything else the buyer
-touches — 19 fields — resolves against bounds the seller declared up front. That
+Only the 1 `requestable` field requires a round trip. Everything else the buyer
+touches — 13 fields — resolves against bounds the seller declared up front. That
 ratio is the design claim: composition is constraint satisfaction, and
 negotiation is the exception.
