@@ -1040,17 +1040,19 @@ See [`examples/proposal.yaml`](../examples/proposal.yaml).
 
 ### 6.2 Display line item — fully worked
 
-Shows `selectable` audiences with per-option pricing, a catalog reference, a
-buyer commitment, and `settable` bounds. See
+Shows `selectable` audiences with per-option pricing and a collection,
+settable `geo` and `flight`, a buyer commitment, a guarantee and the handoff. See
 [`examples/line-item-display.yaml`](../examples/line-item-display.yaml).
 
 ### 6.3 CTV line item
 
-See [`examples/line-item-ctv.yaml`](../examples/line-item-ctv.yaml).
+A non-guaranteed private auction, with CTV profile fields under `ctv:`. See
+[`examples/line-item-ctv.yaml`](../examples/line-item-ctv.yaml).
 
 ### 6.4 Audio line item
 
-See [`examples/line-item-audio.yaml`](../examples/line-item-audio.yaml).
+A preferred deal on streaming audio, with a daypart envelope and audio profile
+fields under `audio:`. See [`examples/line-item-audio.yaml`](../examples/line-item-audio.yaml).
 
 ---
 
