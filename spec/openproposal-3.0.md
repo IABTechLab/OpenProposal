@@ -691,26 +691,28 @@ See [`examples/line-item-audio.yaml`](../examples/line-item-audio.yaml).
 
 ## 8. Open questions
 
-Comment is specifically invited on the following. Each has a tracking issue —
-see [docs/open-questions.md](../docs/open-questions.md).
+Draft 1 asked seven questions. Six are settled for 1.0; one stays open. Each
+has a tracking issue; see [docs/open-questions.md](../docs/open-questions.md).
 
-1. **Does per-field mutability belong in 3.0?** Sections 3 and 5 make
-   composition part of the object. The alternative is a catalog format where a
-   buyer selects whole line items and everything else is a round trip.
-2. **Do seller catalogs (`catalog_ref`) belong in 3.0**, or should the object
-   stay fully inline until a later version?
+1. ~~**Does per-field mutability belong in 3.0?**~~ Answered in 1.0: yes. The
+   seller declares the option space and the buyer resolves inside it (§ 3).
+2. ~~**Do seller catalogs (`catalog_ref`) belong in 3.0?**~~ Answered in 1.0:
+   the per-entry `catalog_ref` is removed. A selectable field may name the
+   catalog it draws from, and the entries the buyer selects are written out in
+   full when the line item reaches `agreed`.
 3. **Cross-channel guarantee comparability is unsolved.** Once one line item
    guarantees `viewable_rate` and another `completion_rate`, there is no
-   normalised way for a buying agent to compare or optimise across them. Likely
-   WS4, but worth stating rather than pretending 3.0 covers it.
-4. **The format registry has no entries for `audio/*`, `ctv/*` or `ooh/*`.**
-   `specs` delegates to a registry that cannot currently answer for half the
-   declared channels.
+   normalised way for a buying agent to compare or optimise across them.
+   Deferred to 1.1.
+4. ~~**The format registry has no entries for `audio/*`, `ctv/*` or `ooh/*`.**~~
+   Answered in 1.0: one versioned IAB Tech Lab format registry, namespaced by
+   channel and published with this specification.
 5. ~~**Is a `min_line_items` field needed**~~ Answered in 1.0 by
    `sold_as.minimum` (§ 4.1.7).
-6. **Should `payment_terms` and `invoicing_party` be catalog references** rather
-   than repeated on every line item, given they are usually identical across a
-   seller's shelf?
+6. ~~**Should `payment_terms` and `invoicing_party` be catalog references?**~~
+   Answered in 1.0: no. `payment_terms` leaves OpenProposal (it is account
+   setup), and `billing` on the line item keeps only who invoices, the invoice
+   period and whether over-delivery is billed.
 7. **`environments[]` needs validation against real inventory.** The enum is
    proposed, not derived from implementation experience.
 

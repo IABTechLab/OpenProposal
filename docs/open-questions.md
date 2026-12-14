@@ -1,7 +1,8 @@
 # Open questions
 
-The draft asks seven questions it does not answer. These are the highest-value
-places to comment, because the working group is genuinely undecided.
+Draft 1 asked seven questions it did not answer. For 1.0, OQ-1, OQ-2, OQ-4,
+OQ-5 and OQ-6 are answered, OQ-3 is deferred to 1.1, and OQ-7 stays open. Each
+entry below says where it landed.
 
 Each has its own tracking issue, labelled
 [`open-question`](https://github.com/IABTechLab/OpenProposal/issues?q=label%3Aopen-question).
@@ -22,6 +23,9 @@ everything else is a round trip.
 can actually be expressed as a declared option space, and from a buyer about
 whether resolving inside one is worth the modelling cost.
 
+
+**1.0:** answered, yes. Per-field mutability stays: the seller declares the option space and the buyer resolves inside it (§ 3).
+
 ---
 
 ### OQ-2 — Do seller catalogs (`catalog_ref`) belong in 3.0?
@@ -36,6 +40,9 @@ discovery and a versioning regime sellers must operate.
 already maintain versioned, immutable catalog entries or would have to build
 that.
 
+
+**1.0:** answered. The per-entry `catalog_ref` is removed. A selectable field may name the catalog it draws from, and the entries the buyer selects are written out in full when the line item reaches `agreed`.
+
 ---
 
 ### OQ-3 — Cross-channel guarantee comparability is unsolved
@@ -44,11 +51,14 @@ that.
 
 Once one line item guarantees `viewable_rate` and another `completion_rate`,
 there is no normalised way for a buying agent to compare or optimise across
-them. Likely WS4, but the draft states it rather than pretending 3.0 covers it.
+them. The draft states it rather than pretending 3.0 covers it.
 
 **What would settle it:** whether anyone has a normalisation that survives
 contact with a real cross-channel plan — or confirmation that this is correctly
 deferred.
+
+
+**1.0:** deferred to 1.1.
 
 ---
 
@@ -63,6 +73,9 @@ spec has to say what an agent does when a format id has no registry entry.
 **What would settle it:** a commitment and timeline on registry coverage, or a
 proposed fallback behaviour.
 
+
+**1.0:** answered. One versioned IAB Tech Lab format registry, namespaced by channel and published with the specification.
+
 ---
 
 ### OQ-5 — Is a `min_line_items` field needed?
@@ -75,6 +88,9 @@ bundle purchase, or is that left to buyer discretion and the binding terms?
 
 **What would settle it:** whether sellers actually merchandise bundles that must
 be bought whole, and whether "binding terms" is a precise enough hook.
+
+
+**1.0:** answered by `sold_as.minimum` (§ 4.1.7).
 
 ---
 
@@ -90,6 +106,9 @@ a `catalog_ref` is explicitly not inheritance, but the ergonomics are similar.
 practice (different supplier of record, different invoicing entity per
 property).
 
+
+**1.0:** answered, no. `payment_terms` leaves OpenProposal (it is account setup). `billing` on the line item keeps only who invoices, the invoice period and whether over-delivery is billed.
+
 ---
 
 ### OQ-7 — `environments[]` needs validation against real inventory
@@ -102,11 +121,14 @@ The enum — `web_desktop`, `web_mobile`, `app_mobile`, `ctv`, `dooh`,
 **What would settle it:** sellers mapping their real inventory onto the enum and
 reporting what does not fit.
 
+
+**1.0:** still open.
+
 ---
 
 ## Not on this list but worth saying
 
 If you think the draft has a problem it has not asked about, file it as a
 [Comment](https://github.com/IABTechLab/OpenProposal/issues/new?template=comment.yml) or a
-[Change request](https://github.com/IABTechLab/OpenProposal/issues/new?template=change-request.yml). The seven
-above are where we know we are undecided, not the limit of what we will consider.
+[Change request](https://github.com/IABTechLab/OpenProposal/issues/new?template=change-request.yml). The questions
+above are where we were undecided, not the limit of what we will consider.

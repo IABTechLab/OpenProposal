@@ -15,7 +15,7 @@ Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 - `seller` replaces `seller_id` and `seller_name` (#139).
 - `type` removed. `brief_ref` removed (#34).
 - New `issued_to` and `issued_from` (§ 4.1.4).
-- `assent` becomes `assent[]` with `record_digest` (#142, #63, #45). WS1 dropped; signing moves to the OpenProposal Trust Layer.
+- `assent` becomes `assent[]` with `record_digest` (#142, #63, #45). The WS1 reference is dropped; signing moves to the OpenProposal Trust Layer.
 - `offer_window` replaces `valid_from` / `valid_until` (#37, #157).
 - New `sold_as` for packaging: whole or separately, minimums, bundle price, unlocks (#6, #23, #86). Replaces linked execution, `requires` and `min_commitment`; supersedes #70 and #154.
 - `negotiation_history[]`: new actions, `paths[]`, reason codes, errors and options (#140, #130).
@@ -25,6 +25,7 @@ Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 - Line items: rules for `line_item_id`; new REQUIRED `name`; `channel` values revised, `dooh` becomes `ooh` (#119, #148); new `service` line items.
 - `properties`: one Property shape on every channel: `seller_relationship`, `child_audience`, typed `ids[]`, `content_languages[]`, `content_categories[]`, `location`, `units`, and `total_count` on the list (#88, #97, #43, #17, #149). Profiles state which id types are required; no per-channel keys on the property (11 December).
 - `linear_tv` (`medium`: traditional, addressable) and `print` (`medium`: newspaper, magazine) are full 1.0 channels. `medium` is one line-item field for every channel that has one (11 December).
+- § 8 Open questions: OQ-1, OQ-2, OQ-4 and OQ-6 answered, OQ-3 deferred to 1.1, OQ-7 still open; the WS4 reference is removed (#2, #3, #4, #5, #7, #36). Not breaking.
 - `issued_to`: route nodes are only the companies that take custody of the bid request, with the ads.txt roles; new `curation` from the Deals API 1.0 Curation object; real-time `source.schain` validation is required (11 December).
 
 ## [3.0-draft-1] — 2026-09-22
