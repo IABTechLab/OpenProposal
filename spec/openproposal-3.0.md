@@ -145,7 +145,8 @@ Every timestamp in this specification is an RFC 3339 date-time with offset.
 
 ## 3. Field mutability
 
-Every field carries exactly one marker.
+Every field carries exactly one marker. A field marked `mixed` holds keys with
+different markers; the field's own section gives the marker for each key.
 
 | Marker | Meaning |
 | :--- | :--- |
@@ -156,6 +157,7 @@ Every field carries exactly one marker.
 | `supplied` | The buyer provides data or an artifact. The seller does not pre-populate it. |
 | `requestable` | The buyer MAY ask for a value outside the declared space. Requires explicit seller assent. |
 | `derived` | Computed from other fields. Neither party sets it directly. |
+| `mixed` | The field holds keys with different markers, some set by the seller and some by the buyer. Its section says which key carries which marker. |
 
 **Resolution without a round trip.** `selectable`, `settable` and `supplied`
 fields MUST resolve without a round trip — everything needed to validate and
@@ -801,7 +803,7 @@ What is agreed and promised: the price, the buyer's commitment, the seller's gua
 | Field | Type | Mutability | Description |
 | :--- | :--- | :--- | :--- |
 | `pricing[]` | Array[PriceEntry] | mixed | The prices offered, as alternatives. See § 5.5.1 |
-| `commitment` | Object | settable | The buyer's promise: how much it buys, under which price. `bounds[]` and `derived` are written by the seller. See § 5.5.2 |
+| `commitment` | Object | mixed | The buyer's promise: how much it buys, under which price. `bounds[]` are seller-set and `derived` is derived; `pricing_id`, `basis`, `amount`, `currency`, `weeks[]` and `seats[]` are settable by the buyer. See § 5.5.2 |
 | `flight` | Object | settable | When the line item runs. See § 5.5.3 |
 | `hold_terms` | Object | seller-set | OPTIONAL. Whether and how the line item may be held. See § 5.5.4 |
 | `guarantee` | Object | requestable | The seller's promise, and what the buyer gets if it is missed. See § 5.5.5 |
@@ -1416,7 +1418,7 @@ body is normative.** Channel profile keys (§ 5.7) are listed in their profile, 
 | `creative_delivery` | 5.4 Creative | Object | seller-set |
 | `assets[]` | 5.4 Creative | Array[Asset] | supplied |
 | `pricing[]` | 5.5 Terms | Array[PriceEntry] | mixed |
-| `commitment` | 5.5 Terms | Object | settable |
+| `commitment` | 5.5 Terms | Object | mixed |
 | `flight` | 5.5 Terms | Object | settable |
 | `hold_terms` | 5.5 Terms | Object | seller-set |
 | `guarantee` | 5.5 Terms | Object | requestable |
@@ -1438,20 +1440,21 @@ body is normative.** Channel profile keys (§ 5.7) are listed in their profile, 
 | immutable | 7 | Set once at creation. Neither party may change it. | `proposal_id`, `seller`, `issued_to`, `issued_from`, `line_item_id`, `channel`, `medium` |
 | seller-set | 12 | Seller sets and may revise while `draft` or `published`. | `name` (proposal), `offer_window`, `sold_as`, `description`, `case_studies[]`, `name` (line item), `service`, `content_scope`, `creative_delivery`, `hold_terms`, `preemption`, `billing` |
 | selectable | 8 | Buyer chooses from a declared set. Resolves without assent. | `properties`, `audiences`, `formats`, `measurement`, `cancellation_policy`, `exclusivity`, `transaction_mechanism`, `reporting` |
-| settable | 4 | Buyer sets a value within declared bounds. Resolves without assent. | `geo`, `daypart`, `commitment`, `flight` |
+| settable | 3 | Buyer sets a value within declared bounds. Resolves without assent. | `geo`, `daypart`, `flight` |
 | supplied | 1 | Buyer provides data or an artifact. | `assets[]` |
 | requestable | 1 | Buyer may ask outside the declared space. Requires seller assent. | `guarantee` |
 | derived | 8 | Computed. Neither party sets it directly. | `version`, `status` (proposal), `assent[]`, `negotiation_history[]`, `status` (line item), `hold`, `availability`, `external_references[]` |
-| mixed | 2 | Sub-fields carry different markers; see the section. | `specs`, `pricing[]` |
+| mixed | 3 | Sub-fields carry different markers; see the section. | `specs`, `pricing[]`, `commitment` |
 
 ### What the distribution says
 
-Of 43 fields, **14 are touched by the buyer** — 8 `selectable`, 4 `settable`, 1
-`supplied` and 1 `requestable`. The remaining 29 are `seller-set`, `immutable`,
-`derived` or `mixed`.
+Of 43 fields, **13 are touched only by the buyer** — 8 `selectable`, 3 `settable`,
+1 `supplied` and 1 `requestable` — and `commitment`, which is `mixed`, also takes
+the buyer's writes. The remaining 30 are `seller-set`, `immutable`, `derived` or
+`mixed`.
 
 Only the 1 `requestable` field requires a round trip. Everything else the buyer
-touches — 13 fields — resolves against bounds the seller declared up front. That
+touches resolves against bounds the seller declared up front. That
 ratio is the design claim: composition is constraint satisfaction, and
 negotiation is the exception.
 
