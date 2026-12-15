@@ -161,8 +161,8 @@ different markers; the field's own section gives the marker for each key.
 
 **Resolution without a round trip.** `selectable`, `settable` and `supplied`
 fields MUST resolve without a round trip — everything needed to validate and
-price them is declared in the proposal. Only `requestable` fields require the
-counterparty to respond.
+price them is declared in the proposal. Only `requestable` fields, and keys a
+field's section marks requestable, require the counterparty to respond.
 
 A field is never silently reverted. An unset `selectable` or `settable` field
 takes its declared `included[]` or default, and that default MUST be explicit in
@@ -822,7 +822,7 @@ PriceEntry:
 | :--- | :--- | :--- | :--- |
 | `pricing_id` | String | REQUIRED | Unique within the line item. Named by `commitment.pricing_id`, `sold_as` and `guarantee.metrics[]` |
 | `cost_method` | Enum | REQUIRED | From the vocabulary below |
-| `gross_rate` | Number | REQUIRED | The rate before agency commission: the price as quoted and on the IO. A request for a lower rate is against it |
+| `gross_rate` | Number | REQUIRED | The rate before agency commission: the price as quoted and on the IO. Requestable: the buyer MAY ask for a lower rate, and the request is against this figure |
 | `currency` | String | REQUIRED | ISO 4217 |
 | `agency_commission` | Number | OPTIONAL | A fraction, such as `0.15`. Absent = not commissionable |
 | `net_rate` | Number | Derived | `gross_rate × (1 − agency_commission)` |
@@ -1442,7 +1442,7 @@ body is normative.** Channel profile keys (§ 5.7) are listed in their profile, 
 | selectable | 8 | Buyer chooses from a declared set. Resolves without assent. | `properties`, `audiences`, `formats`, `measurement`, `cancellation_policy`, `exclusivity`, `transaction_mechanism`, `reporting` |
 | settable | 3 | Buyer sets a value within declared bounds. Resolves without assent. | `geo`, `daypart`, `flight` |
 | supplied | 1 | Buyer provides data or an artifact. | `assets[]` |
-| requestable | 1 | Buyer may ask outside the declared space. Requires seller assent. | `guarantee` |
+| requestable | 1 | Buyer may ask outside the declared space. Requires seller assent. | `guarantee`. Requestable keys inside other fields: `creative_delivery.due`, `commitment.bounds[]`, `pricing[].gross_rate` |
 | derived | 8 | Computed. Neither party sets it directly. | `version`, `status` (proposal), `assent[]`, `negotiation_history[]`, `status` (line item), `hold`, `availability`, `external_references[]` |
 | mixed | 3 | Sub-fields carry different markers; see the section. | `specs`, `pricing[]`, `commitment` |
 
@@ -1453,8 +1453,10 @@ Of 43 fields, **13 are touched only by the buyer** — 8 `selectable`, 3 `settab
 the buyer's writes. The remaining 30 are `seller-set`, `immutable`, `derived` or
 `mixed`.
 
-Only the 1 `requestable` field requires a round trip. Everything else the buyer
-touches resolves against bounds the seller declared up front. That
+One field, `guarantee`, is requestable as a whole, and three keys inside other
+fields are requestable: `creative_delivery.due`, `commitment.bounds[]` and
+`pricing[].gross_rate`. Those four are the only things that need the seller's
+assent. Everything else the buyer touches resolves against bounds the seller declared up front. That
 ratio is the design claim: composition is constraint satisfaction, and
 negotiation is the exception.
 
