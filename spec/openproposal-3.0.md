@@ -855,7 +855,10 @@ cost_method:
 
 #### 5.5.2 commitment
 
-Absent until the buyer commits. Frozen when the line item reaches `agreed`.
+`bounds[]` is set by the seller with the offer. The buyer's keys (`pricing_id`,
+`basis`, `amount`, `currency`, `weeks[]`, `seats[]`) and `derived` are absent
+until the buyer commits. The whole object is frozen when the line item reaches
+`agreed`.
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
