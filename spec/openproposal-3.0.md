@@ -514,7 +514,7 @@ A buyer's copy of a routed proposal keeps the routed proposal's `line_item_id` v
 | `ctv` | Video ads on connected TV devices and streaming apps on the TV screen | AdCOM 1.0 |
 | `audio` | Audio ads. `medium`: `streaming` \| `podcast` \| `broadcast` | AdCOM 1.0; Nielsen Audio for broadcast |
 | `native` | Ads that match the form of the surrounding content | AdCOM 1.0, OpenRTB Native 1.2 |
-| `ooh` | Out-of-home ads. `medium`: `static` \| `digital` \| `both` | AdCOM 1.0 (digital); the market's audience currency, such as Geopath or Route |
+| `ooh` | Out-of-home ads. `medium`: `static` \| `digital` \| `both` | AdCOM 1.0 (digital); the market's audience currency, such as Geopath, Route or MOVE (Australia) |
 | `service` | A non-media deliverable, such as a study, sold with or given with media | This specification |
 | `linear_tv` | Linear television, bought as spots or as addressable impressions. `medium`: `traditional` \| `addressable`. Never labelled `video` or `ctv` | Nielsen or an alternative currency |
 | `print` | Newspapers and magazines. `medium`: `newspaper` \| `magazine` | AAM |
@@ -1140,7 +1140,7 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 **Properties.**
 
 - Each face, screen or venue is a property. A set sold together is one property with `units`.
-- An OOH property MUST carry a `venue` id. `registry` names who issued it, such as `geopath`, `route` or the owner.
+- An OOH property MUST carry a `venue` id. `registry` names who issued it, such as `geopath`, `route`, `move` or the owner.
 - An OOH property MUST carry exactly one `content_categories[]` entry `{ taxonomy: dooh-venue, version: "1.2", id }`: its venue type, from the AdCOM DOOH venue taxonomy (OpenOOH 1.2).
 - `location` is the face's or screen's AdCOM Geo. `lat` and `lon` SHOULD be given; they MAY be left out for moving media and for audience packages that do not disclose screens.
 - A network, line, station or area buy is a venue property with `ooh.allocation: seller_allocated`.
@@ -1164,7 +1164,7 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 
 **How OOH reads core fields.**
 
-- **Impressions, not impacts.** Forecast impressions or plays are `availability` (§ 5.2.3), recomputed over the selected screens and the hours inside `daypart`. On an impression-counted line the impression goal is `commitment.amount`; promised reach or frequency is `guarantee.metrics[]`. The audience source (Geopath, Route, a JIC) and any post-campaign study (such as footfall) are `measurement` options.
+- **Impressions, not impacts.** Forecast impressions or plays are `availability` (§ 5.2.3), recomputed over the selected screens and the hours inside `daypart`. On an impression-counted line the impression goal is `commitment.amount`; promised reach or frequency is `guarantee.metrics[]`. The audience source (Geopath, Route, MOVE, a JIC) and any post-campaign study (such as footfall) are `measurement` options.
 - **What the buyer commits to.** A CPM line commits impressions. A `per_period` or share line commits a share for the flight, with no impression reporting owed. Impression buys are digital only; on static, impressions are planning guidance.
 - **Delivery type.** Loop and rotary buys are `share_of_voice`. A domination is `guaranteed` delivery plus exclusivity with `scope: sole` and `separation: location`, one term per line item, committed together under `sold_as.mode: whole`.
 - **Spot duration** is the duration in the `dooh/*` format entry, not a key. A 30-second creative on 15-second spots is one play that takes two spots back to back.

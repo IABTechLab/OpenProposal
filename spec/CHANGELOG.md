@@ -44,6 +44,7 @@ Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 - § 5.6.2: `ReportingOption` gains optional `evidence[]` (#165 comment, 15 December). Not breaking.
 - § 5.5.1: new `cost_method` term `per_unit` for linear spots (11 December).
 - New Appendix C: format registry 2026.1, seeded from the IAB New Ad Portfolio (display), the IAB Tech Lab Digital Video and CTV Ad Format Guidelines (video, CTV, DOOH durations and aspect ratios) and OpenRTB Native 1.2 (native); audio, linear and print starter ids; static OOH sizes follow in 2026.2. `dooh/` is a registry namespace (#5, #104, 15 December).
+- § 5.1.1, § 5.7.6: MOVE (Australia) named beside Geopath and Route as an OOH audience currency (jaanijuk on #165, 15 December). Not breaking.
 - § 4.1.5: `record_digest` rules: the binding record and its removed paths, RFC 8785 canonical form, `sha256:` digest, byte-for-byte recompute, `record_mismatch` (#142, #63, #45, 15 December). Signing stays in the Trust Layer.
 - Seats are one `{ platform, seat_id }` entry each in all three places; grouped per DSP only at handoff (PR #145's grouped SeatRef considered, 15 December). Not breaking.
 
