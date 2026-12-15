@@ -844,7 +844,7 @@ cost_method:
 | `per_mm` | Print column millimetres |
 
 - An extension term MUST carry `rate_per`, `unit_label` and `cost_definition` (a link to its public definition).
-- **Firm entries.** A pricing entry with `price_valid_until` is firm. Until `price_valid_until` or `offer_window.end`, whichever is earlier, the seller MUST NOT change it, and MUST answer a commitment made under it. The seller MAY decline that commitment only for lack of availability, an exclusivity conflict (§ 5.5.8), or a ground in the legal terms in force when the entry was offered. Without a firm entry, the seller answers as it chooses before `offer_window.end`.
+- **Firm entries.** A pricing entry with `price_valid_until` is firm. Until `price_valid_until` or `offer_window.end`, whichever is earlier, the seller MUST NOT change it, and MUST answer a commitment made under it. The seller MAY decline that commitment only for lack of availability, an exclusivity conflict (§ 5.5.8), an advertiser category it cannot establish where an accepted exclusivity term applies to the inventory and dates (reason code `category_unknown`), or a ground in the legal terms in force when the entry was offered. Without a firm entry, the seller answers as it chooses before `offer_window.end`.
 - `min_rate` is the only price hint in 1.0.
 
 #### 5.5.2 commitment
