@@ -1,5 +1,6 @@
 # OpenProposal 1.0 — Example: CTV line item (spec § 6.3)
 # A non-guaranteed private auction. Profile fields sit under `ctv:` (§ 2.3, § 5.7).
+# A line item of proposal "examplepub-us-q4-2026-omni" (examples/proposal.yaml).
 line_item_id:   "weather-app-ctv"
 name:           "Weather app CTV: 30s non-skippable"
 status:         published
@@ -29,8 +30,8 @@ commitment:
   currency:     USD
   seats:        [{ platform: "exampledsp.example", seat_id: "4421" }]
 
-flight:         { allowed: { start: "2026-10-01T00:00:00-04:00", end: "2026-12-31T23:59:59-05:00" },
-                  value:   { start: "2026-10-06T00:00:00-04:00", end: "2026-12-21T23:59:59-05:00" } }
+flight:         { allowed: { start: "2026-10-01T00:00:00-04:00", end: "2027-01-01T00:00:00-05:00" },
+                  value:   { start: "2026-10-06T00:00:00-04:00", end: "2026-12-22T00:00:00-05:00" } }
 
 guarantee:
   delivery_type: non_guaranteed
@@ -44,5 +45,5 @@ reporting:      { available: [{ id: daily, report_type: aggregate, cadence: dail
 
 ctv:
   environments:  { available: ["ctv"], included: ["ctv"] }
-  frequency_cap: { allowed: { max: 4, period: "P1D", basis: household } }
+  frequency_cap: { allowed: { basis: household, count: { max: 4 }, period: "P1D" } }
   serving_mode:  ssai

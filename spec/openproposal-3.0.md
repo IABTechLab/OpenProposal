@@ -1,15 +1,12 @@
 # OpenProposal — Object Model Specification
 
-**AAMP 3.0 · Draft for public comment**
+**AAMP 3.0**
 
-**Version 1.0 · release candidate** · *Draft 1 published for comment 2026-09-22*
+**Version 1.0** · *Released 2026-12-16* · *Draft 1 published for comment 2026-09-22*
 
-> **1.0 in progress.** This version carries the 1.0 decisions made so far on the
-> comments filed against draft 1. Sections not yet revised read as in draft 1.
-
-> **Status:** Draft. This document is open for public comment. It is not a
-> ratified IAB Tech Lab standard and MUST NOT be treated as one. See
-> [CONTRIBUTING.md](../CONTRIBUTING.md) for how to comment and
+> **Status:** Version 1.0, revised from the public comments on draft 1. Channel
+> profiles marked Provisional or Reserved (§ 5.7) MAY change in 1.1. See
+> [CONTRIBUTING.md](../CONTRIBUTING.md) for how to comment on 1.1 and
 > [docs/comment-process.md](../docs/comment-process.md) for what happens to
 > your comment.
 
@@ -51,9 +48,10 @@ lands in the one its `transaction_mechanism` maps to:
 | OpenProposal concept | Downstream standard |
 | :--- | :--- |
 | Direct buy | OpenDirect 2.1 · Order + Line |
-| Programmatic guaranteed | OpenDirect 2.1 + Deals API · `deal_id` |
-| PMP deal | Deals API + OpenRTB 2.6 · Deal |
-| Open market | OpenRTB 2.6 · open auction, no deal |
+| Programmatic guaranteed | Deals API 1.0 · deal, guaranteed |
+| Preferred deal, private auction | Deals API + OpenRTB 2.6 · Deal |
+
+The mechanisms are listed in § 5.6.1. Open auction is not an OpenProposal transaction.
 
 ---
 
@@ -272,6 +270,7 @@ The proposal's line items are carried in `line_items[]`.
 | `buyer` | Party | one of `buyer` or `route` | The one buyer the proposal is issued to |
 | `buyer.seats[]` | Array[{ `platform`, `seat_id` }] | OPTIONAL | The buyer's seats. `platform` is the domain of the DSP or ad system. A seller MAY use them to decide what the buyer is shown |
 | `advertiser` | Party | OPTIONAL, with `buyer` only | The client the buyer acts for |
+| `advertiser.categories[]` | Array[TaxonomyRef] | OPTIONAL | What the advertiser sells, from the IAB Tech Lab Ad Product Taxonomy. Checked against `property.ad_policy` and `exclusivity` |
 | `route.nodes[]` | Array[Node] | one of `buyer` or `route` | The companies that take custody of the bid request, in order from seller to buyer |
 | `route.allowed_seats[]` | Array[{ `platform`, `seat_id` }] | OPTIONAL, with `route` only | The seats that may buy a routed deal, in the same shape as `buyer.seats`. Carried into OpenRTB `deal.wseat` |
 | `curation` | Curation | OPTIONAL | Who packaged the inventory, technology or data, as the Deals API 1.0 Curation object |
@@ -318,8 +317,6 @@ AssentEntry:
 - A commitment MUST be refused if its `version` is not current or its `record_digest` does not match.
 - Messages carrying assent entries SHOULD be signed under the OpenProposal Trust Layer. The current profile is Trust Layer 0.1 (informative).
 - Who may assent on a party's behalf, and the legal effect of assent, are set by the parties' agreements and the Trust Layer, outside this specification.
-
-**record_digest.** Adapted from #142.
 
 **Binding record.** The binding record for an entry is the proposal's JSON form at the entry's `version`, with the buyer's writes applied (`selected[]`, `value`, `commitment`), restricted to the line items in `line_item_ids[]`, with these RFC 9535 JSONPath paths removed and no others:
 
@@ -456,7 +453,7 @@ CaseStudy:
 | `objective` | Enum | REQUIRED | `awareness` \| `consideration` \| `traffic` \| `conversions` \| `brand_lift` \| `sales_lift` \| `other` |
 | `results[]` | Array[{ `metric`, `value`, `unit`, `benchmark?` }] | REQUIRED | What was achieved |
 | `period` | Interval | REQUIRED | When the campaign ran |
-| `channels[]` | Array[String] | REQUIRED | `channel` values (§ 5.1) |
+| `channels[]` | Array[String] | REQUIRED | `channel` values (§ 5.1.1) |
 | `summary` | String | OPTIONAL | Markdown subset as `description`, at most 2,000 characters |
 | `verification.level` | Enum | REQUIRED | `self_reported` \| `third_party_measured` \| `third_party_attested` |
 | `verification.verifier` | { `domain`, `name` } | REQUIRED unless `self_reported` | Who measured or attested |
@@ -563,7 +560,8 @@ A line item with `channel: service` carries no Inventory, Targeting or Creative 
 | `type` | Enum | REQUIRED | `brand_lift` \| `sales_lift` \| `footfall` \| `attention` \| `audience_insights` \| `creative_testing` \| `creative_build` \| `custom_unit` \| `print_production` \| `installation` \| `other` |
 | `provider` | { `domain`, `name` } | REQUIRED | Who delivers it: a third party or the seller |
 | `methodology_ref` | String | OPTIONAL | URI of the method |
-| `deliverable` | Enum | REQUIRED | `report` \| `dashboard` \| `data_feed` |
+| `deliverable` | Enum | REQUIRED | `report` \| `dashboard` \| `data_feed` \| `creative_asset` \| `printed_material` \| `installation` |
+| `spec` | { `base_format?`, `description` } | REQUIRED with `custom_unit` | The unit the build produces: the registry format id it extends, if any, and its size or duration, file types and behaviour |
 | `delivered_by` | String | REQUIRED | RFC 3339 date-time, or an ISO 8601 duration after the measured line items' flight ends |
 | `conditions` | String | OPTIONAL | Conditions for delivery, such as a minimum spend for a readout |
 | `applies_to[]` | Array[String] | REQUIRED | The line items it measures |
@@ -571,7 +569,7 @@ A line item with `channel: service` carries no Inventory, Targeting or Creative 
 A service line item is priced like any line item (flat fee or CPM). A CPM on a service line item counts the delivered impressions of its `applies_to[]` line items. Bonus insights are a service line item named in `sold_as.unlocks[].add_ons[]` at a price of 0.
 
 - Production is a service line item: `creative_build`, `custom_unit`, `print_production` or `installation`. It carries its own price and terms, and `applies_to[]` lets one build serve several line items. `delivered_by` may be a duration after the buyer's assets arrive. Production included in the price is a service line item at a price of 0, bundled by `sold_as`.
-- A `custom_unit` service line item describes the unit it builds. Assets built for it use the format id `custom/<line_item_id>`.
+- A `custom_unit` service line item describes the unit it builds in `spec`. Assets built for it use the format id `custom/<line_item_id>`.
 
 #### 5.1.3 hold
 
@@ -599,7 +597,7 @@ Hold:
 | `held` → `released` | buyer or seller | Releases it |
 | `held` → `converted` | seller | Accepts a commitment on the held composition (§ 4.1.5) |
 
-- A hold ends at the earliest of `hold_terms.duration`, `offer_window.end`, the held price's `price_valid_until` and any picked booking close. An extension never moves `valid_until` past `hold_terms.max_total` from the first grant, or past that cap.
+- A hold ends at the earliest of `hold_terms.duration`, `offer_window.end`, the held price's `price_valid_until` and any picked booking close. An extension never moves `valid_until` past `hold_terms.max_total` from the first grant, or past the earliest of those ends.
 - A hold never converts on its own. Only a commitment in `assent[]` books the line item.
 - A hold stays `held` while a live commitment on the held composition (same `record_digest`) is open. A commitment on any other composition does not keep it alive.
 - A line item has at most one hold. A request for a different composition replaces the current hold only if the seller grants it; if the seller declines, the current hold is unchanged.
@@ -772,8 +770,8 @@ GeoEntry is `{ type, values[] }`, where `type` is one of:
 
 #### 5.4.1 formats
 
-- Format ids come from one IAB Tech Lab format registry, versioned and published with this specification, and namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `dooh/`, `ooh/`, `linear/`, `print/`. Registry version `2026.1` is Appendix C.
-- The registry is seeded from IAB standards: the display New Ad Portfolio; VAST and AdCOM placement types and durations for video, CTV and audio; OpenRTB Native asset sets; linear spot lengths (`linear/30`, `linear/15`); the IAB DOOH guidelines and OpenOOH screen specs; static OOH print sizes; print page units.
+- Format ids come from one IAB Tech Lab format registry, versioned and published with this specification, and namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `dooh/`, `ooh/`, `linear/`, `print/`, plus `custom/<line_item_id>` for a unit a `custom_unit` service line item builds (§ 5.1.2). Registry version `2026.1` is Appendix C.
+- The registry is seeded from IAB standards: the display New Ad Portfolio; VAST and AdCOM placement types and durations for video, CTV and audio; OpenRTB Native asset sets; linear spot lengths (`linear/30`, `linear/15`); AdCOM `Placement` with `Dooh` for digital OOH screens; print page units. Static OOH sizes follow the market's own standard and are added in registry version `2026.2` (Appendix C.6).
 - The line item carries only the id. The spec lives in the registry entry.
 - A price that varies by format is a `pricing` delta, such as a :15 priced off a :30.
 - Formats a property supports are stated here, not on the property.
@@ -843,7 +841,7 @@ PriceEntry:
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `pricing_id` | String | REQUIRED | Unique within the line item. Named by `commitment.pricing_id`, `sold_as` and `guarantee.metrics[]` |
+| `pricing_id` | String | REQUIRED | Unique within the line item. Named by `commitment.pricing_id`, `sold_as` and `guarantee.metrics[]`. A later version MUST NOT reuse a `pricing_id` for a different `cost_method` or `currency` |
 | `cost_method` | Enum | REQUIRED | From the vocabulary below |
 | `gross_rate` | Number | REQUIRED | The rate before agency commission: the price as quoted and on the IO. Requestable: the buyer MAY ask for a lower rate, and the request is against this figure |
 | `currency` | String | REQUIRED | ISO 4217 |
@@ -891,11 +889,11 @@ until the buyer commits. The whole object is frozen when the line item reaches
 | `currency` | String | REQUIRED when `basis` is `spend` | Equal to the chosen price's `currency` |
 | `weeks[]` | Array[{ `week_of`, `units?`, `impressions?` }] | OPTIONAL | Weekly shape, in the `availability.weeks[]` shape. Sums to `amount` and is checked per week |
 | `seats[]` | Array[{ `platform`, `seat_id` }] | REQUIRED with a deal mechanism | The buyer's seats the deal is for. Within the seats `issued_to` allows, when set. Carried into the Deals API as `wseat` |
-| `derived` | { `spend`, `units` } | Derived | Written by the seller from `amount`, `agreed_rate` and `cost_method` |
+| `derived` | { `spend`, `units` } | Derived | Computed from `amount`, `agreed_rate` and `cost_method`. The seller writes it; the buyer computes it too, to check |
 
 Bound is `{ unit, min?, max?, step?, per?, pricing_id? }`: `unit` is `spend` or a cost method's unit; `per` is `flight` (default), `week` or `insertion`; `step` is the increment; `pricing_id` names the entry it covers (absent = all).
 
-- `issued_to.advertiser` MUST be set before a line item reaches `agreed`. A seller that lacks it reissues the proposal to name it (`issued_to` is immutable). `issued_to.advertiser.categories[]` (Array[TaxonomyRef], IAB Tech Lab Ad Product Taxonomy) is OPTIONAL and is checked against `property.ad_policy` and `exclusivity`.
+- `issued_to.advertiser` MUST be set before a line item reaches `agreed`. A seller that lacks it reissues the proposal to name it (`issued_to` is immutable). `issued_to.advertiser.categories[]` (§ 4.1.4) is checked against `property.ad_policy` and `exclusivity`.
 - A commitment is identified by its `assent[]` entry (§ 4.1.5). An identical entry is not recorded twice; a different entry while a commitment is live is a conflict.
 - The binding record at `agreed` is the offered terms at the version, the buyer's writes (`selected[]`, `value`, `commitment`), the derived values, and collection picks as written out in full before the commitment (§ 2.2).
 
@@ -909,7 +907,7 @@ Bound is `{ unit, min?, max?, step?, per?, pricing_id? }`: `unit` is `spend` or 
 | `value` | Interval | OPTIONAL | The buyer's flight, within `allowed`. Absent = all of `allowed` |
 
 - `availability` and `commitment.derived` are recomputed against `flight.value` (§ 3.3).
-- `flight` is derived from the picks for print insertions, static OOH cycles and linear broadcast weeks.
+- `flight` is derived from the picks for print insertions, static OOH cycles and linear broadcast weeks. There the buyer sets it only through those picks.
 - `creative_delivery.due`, `cancellation_policy` notice references, `exclusivity` windows, `guarantee.makegood.window`, `measurement` `final_after` and `service.delivered_by` count from `flight.value`.
 
 #### 5.5.4 hold_terms
@@ -1082,7 +1080,7 @@ ExternalReference:
 
 ### 5.7 Channel profiles
 
-A profile adds keys to the line item, under the channel's name, and says which property id types its properties carry (§ 2.3, § 5.2.1). It adds no keys to the property.
+A profile adds keys to the line item, under the channel's name (in-app keys sit under `app`, because they apply to several channels, § 5.7.9), and says which property id types its properties carry (§ 2.3, § 5.2.1). It adds no keys to the property.
 
 Every profile key has one of three statuses in 1.0:
 
@@ -1137,7 +1135,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 
 - **Creative inspection.** In the digital profiles, creative inspection and previews MUST NOT fire production notifications: impression, playback, click, viewability, verification or ad error events, including a check of an event URL. Retrieving creative documents, wrappers and media is allowed.
 - `dai`, `scheduled` and `embedded` mean the same in every profile that uses them. An `embedded` audio ad carries no `geo` beyond the property, `device` or `frequency_cap`; its `daypart` bounds air time; it is bought `direct_io`.
-- Format ids are namespaced by channel in the IAB Tech Lab format registry (Appendix C): `display/*`, `video/*`, `ctv/*`, `audio/*`, `native/*`, `dooh/*`, `ooh/*`, `linear/*`, `print/*`. `specs` only tighten a registry entry.
+- Format ids are namespaced by channel in the IAB Tech Lab format registry (Appendix C): `display/*`, `video/*`, `ctv/*`, `audio/*`, `native/*`, `dooh/*`, `ooh/*`, `linear/*`, `print/*`, and `custom/*` for a built unit (§ 5.1.2). `specs` only tighten a registry entry.
 
 #### 5.7.2 Display profile (Provisional)
 
@@ -1155,7 +1153,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 | `video.break_position` | Object | OPTIONAL | Selectable (§ 3.1). Where in the stream the ad plays: pre-roll, mid-roll, first in pod, as AdCOM `startdelay`, `podseq` and `slotinpod`. An option MAY carry a price |
 | `video.programs` | Array[AdCOM Content] | OPTIONAL | Seller-set. The content the line item serves within, with a schedule for live events and what happens when one does not air |
 
-- The guarantee is usually `completion_rate`. `serving_mode` is `client_side` or `ssai`.
+- The guarantee is usually `completion_rate`. `serving_mode` is `client_side`, `ssai` or `dai`.
 
 #### 5.7.4 CTV profile (Provisional)
 
@@ -1165,7 +1163,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 | `ctv.break_position` | Object | OPTIONAL | As `video.break_position` |
 | `ctv.programs` | Array[AdCOM Content] | OPTIONAL | As `video.programs`: shows and live events, with a schedule |
 
-- Properties carry an `app` id with `store` (§ 5.2.1). Authorisation is checked against app-ads.txt.
+- Properties SHOULD carry an `app` id with `store` (§ 5.2.1); the core domain-or-app rule applies. An app id is checked against app-ads.txt.
 - `environments` is `ctv`. `serving_mode` is `ssai` or `dai`. `frequency_cap.basis` is usually `household`. The guarantee is usually `completion_rate`.
 
 #### 5.7.5 Audio profile (Provisional)
@@ -1193,7 +1191,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 - The kind of place is only in `content_categories[]` (below), never in the id type.
 - An OOH property MUST carry exactly one `content_categories[]` entry `{ taxonomy: dooh-venue, version: "1.2", id }`: its venue type, from the AdCOM DOOH venue taxonomy (OpenOOH 1.2).
 - `location` is the face's or screen's AdCOM Geo. `lat` and `lon` SHOULD be given; they MAY be left out for moving media and for audience packages that do not disclose screens.
-- A network, line, station or area buy is a `venue` property with `ooh.allocation: seller_allocated`. The faces the seller assigns are named by their `frame` ids, in `ooh.frames` and in proof of posting.
+- A network, line, station or area buy is a `venue` property with `ooh.allocation: seller_allocated`. The faces the seller assigns are named by their `frame` ids, in `ooh.frames` and in the `proof_of_performance` report.
 - A screen list is never required. Where the seller lists screens, the buyer MAY pick them before booking, in `properties.selected[]`.
 - Per-screen time zone, operating hours and loop length follow in 1.1.
 
@@ -1202,14 +1200,15 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
 | `ooh.allocation` | Enum | OPTIONAL, default `all` | Selectable. `all`: the line runs on every listed unit. `seller_allocated`: the seller assigns units from the properties, and `ooh.framecount` says how many. Static and digital |
-| `ooh.framecount` | Integer | REQUIRED with `seller_allocated` | Settable. How many faces or screens the line item gets, as OpenDirect `framecount` |
+| `ooh.framecount` | Settable | REQUIRED with `seller_allocated` | Settable (§ 3.2), `value` an integer. How many faces or screens the line item gets, as OpenDirect `framecount` |
 | `ooh.audience_metrics` | Object | OPTIONAL | Derived. Planning figures the seller does not promise: `{ reach?, cover?, frequency?, source? }`. `source` is a measurement option id |
 | `ooh.billing_cycle` | String | REQUIRED when `billing.invoice_period` is `cycle` | Seller-set. The cycle length, as an ISO 8601 duration, such as `P28D` |
-| `ooh.shareoftime` | Number | OPTIONAL | Digital. Seller-set. The screen's default share of total time for one advertiser, a decimal from 0 to 1, such as 0.125 with eight advertisers |
+| `ooh.shareoftime` | Number | OPTIONAL | Static and digital. Seller-set. On a screen, the default share of total time for one advertiser, a decimal from 0 to 1, such as 0.125 with eight advertisers |
 | `ooh.sov_basis` | Enum | REQUIRED with `ooh.sov_share` | Digital. Seller-set. What the share is of: `total_time` (every second of the hour, ad and non-ad) \| `advertising_time` (ad time only) \| `loop` \| `impressions` |
 | `ooh.sov_share` | Settable | OPTIONAL | Digital. Settable (§ 3.2) `{ allowed, default?, value }`: the share the campaign buys under `ooh.sov_basis`, a decimal from 0 to 1. The line item commits to it and prices on it |
-| `ooh.slots_per_loop` | Integer | OPTIONAL | Digital. Settable. Slots per loop on each looped screen, used when `ooh.sov_basis` is `loop`. Plays per hour = `slots_per_loop` × 3600 / loop length in seconds |
+| `ooh.slots_per_loop` | Settable | OPTIONAL | Digital. Settable (§ 3.2), `value` an integer. Slots per loop on each looped screen, used when `ooh.sov_basis` is `loop`. Plays per hour = `slots_per_loop` × 3600 / loop length in seconds |
 | `ooh.delivery_counting` | Object | REQUIRED on a digital line | Digital. Seller-set. How plays count: `{ play_tolerance_ms?, partial_play_credit? }`. When the line counts impressions, each screen's multiplier comes from the measurement option `measurement.invoiced_on` names |
+| `ooh.frames` | Array[String] | OPTIONAL | Seller-set. The `frame` ids (§ 5.2.1) the seller assigns on a `seller_allocated` line, from a named data source (SPACE, Geopath, Route, MOVE, the owner's list), as OpenDirect `inventory.frames`. Usually written after the deal, outside `record_digest` (§ 4.1.5) |
 | `ooh.serving_mode` | Enum | OPTIONAL, default `scheduled` | Digital. `scheduled` (the owner's scheduler pushes plays to the player) \| `dai` |
 
 **How OOH reads core fields.**
@@ -1228,7 +1227,6 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 
 | Key | Meaning |
 | :--- | :--- |
-| `ooh.frames` | `frame` ids (§ 5.2.1) from a named data source (SPACE, Geopath, Route, MOVE, the owner's list), as OpenDirect `inventory.frames`. Optional on the proposal: the list usually follows fulfilment |
 | `ooh.unit_count` | How many whole units the line item buys when the unit is not a frame, such as 10 bus wraps |
 | `ooh.faces` | On a scroller, how many posters rotate on the face. Seller-set; static `ooh.shareoftime` derives from it (1 on a face held for the period) |
 | `ooh.unit_periods` | The period bought and billed, usually 4 weeks, and how many |
@@ -1266,7 +1264,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 - Assets MUST carry `creative_id` and its registrar (ISCI, Ad-ID). The agency's client, product and estimate numbers are buyer-supplied `external_references[]`.
 - Traditional linear sells `direct_io`, with the traffic order id in `external_references[]`; it carries no `serving_mode`. Addressable may run `direct_io` through the operator or `programmatic_guaranteed` through a DSP.
 
-**Follows in 1.1:** `broadcast_day`, addressable audience figures (matched households, unique reach, match rate, match data source), test holdouts, network include and exclude, and the mapping to the EDI / TECC flowcharts and invoices.
+**Follows in 1.1:** addressable audience figures (matched households, unique reach, match rate, match data source), test holdouts, network include and exclude, and the mapping to the EDI / TECC flowcharts and invoices.
 
 #### 5.7.8 Print profile (Provisional)
 
@@ -1290,7 +1288,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 | `print.space` | settable | Newspaper: columns and height in millimetres, priced `per_mm` |
 | `print.material_reference` | supplied | Magazine: the material hub id (such as DUON) and its status |
 
-- Format ids are `print/*`: page-full, page-half, page-third, page-quarter, spread, space-column, insert-loose, insert-bound, special.
+- Format ids are `print/*`: page-full, page-half, page-third, page-quarter, page-sixteenth, spread, space-column, insert-loose, insert-bound, insert-glued, special.
 - Pricing is `per_insertion`, `per_mm`, or `per_thousand_copies` for inserts. A shortfall is counted in insertions; a missed insertion is made good by a re-run.
 - Proof of publication is a `proof_of_publication` reporting option with `evidence[]` such as `tear_sheet`.
 - A combination across titles (Kombi) is one line item per title, bundled at the proposal level with `sold_as`.
@@ -1309,7 +1307,7 @@ Mobile is an environment, not a channel (§ 5.1.1). A `display`, `video` or `nat
 | `app.exclusions` | supplied | Apps the buyer will not run on, as `{ platform, bundle }` |
 
 - App identity is the core `app` id with `store` (§ 5.2.1), keyed as the OpenRTB `app` object. Authorisation is checked against app-ads.txt.
-- The `inventory_partner` relationship and a `channel` id inside an app follow in 1.1.
+- Rules for the `inventory_partner` relationship on apps, and a `channel` id inside an app, follow in 1.1. The relationship itself is in § 4.1.4.
 
 ---
 
@@ -1350,10 +1348,10 @@ fields under `audio:`. See [`examples/line-item-audio.yaml`](../examples/line-it
 - **Every line item is independently transactable, in exactly one channel.** A
   buying agent can hand a single line item to a downstream system without
   resolving proposal-level defaults or cross-channel ambiguity.
-- **Channel support cost one new field and one rule** — `channel`, and the
-  most-channels rule for what is core — rather than a schema fork per channel. The
-  format registry, not OpenProposal, carries what is channel-specific about
-  creative shape.
+- **Channels are profiles, not forks.** `channel` selects a profile that adds
+  keys under its own name (§ 2.3, § 5.7), and the most-channels rule decides
+  what is core. The format registry, not OpenProposal, carries what is
+  channel-specific about creative shape.
 - **Composition resolves without a round trip.** Because the seller declares the
   option set and its pricing up front, a buyer agent performs constraint
   satisfaction rather than negotiation. Only genuinely out-of-envelope asks
@@ -1363,7 +1361,8 @@ fields under `audio:`. See [`examples/line-item-audio.yaml`](../examples/line-it
 
 ## 8. Open questions
 
-Draft 1 asked seven questions. Six are settled for 1.0; one stays open. Each
+Draft 1 asked seven questions. Five are answered in 1.0, one is deferred to 1.1
+and one stays open. Each
 has a tracking issue; see [docs/open-questions.md](../docs/open-questions.md).
 
 1. ~~**Does per-field mutability belong in 3.0?**~~ Answered in 1.0: yes. The
@@ -1386,8 +1385,8 @@ has a tracking issue; see [docs/open-questions.md](../docs/open-questions.md).
    setup), and `billing` on the line item keeps only who invoices, the invoice
    period and whether over-delivery is billed.
 7. **`environments` needs validation against real inventory.** It is now a
-   field of the digital channel profiles (§ 5.7), and the enum is proposed,
-   not derived from implementation experience.
+   field of the digital channel profiles, Reserved in 1.0 (§ 5.7.1): its
+   shape is settled in 1.1 from implementation experience.
 
 ---
 
@@ -1500,7 +1499,7 @@ negotiation is the exception.
 
 The seed of the IAB Tech Lab format registry (§ 5.4.1), published with this specification as registry version `2026.1`. A line item names a format by its id; `specs[].registry_version` records `2026.1` (§ 5.4.2).
 
-- Ids are `<namespace>/<name>`, namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `dooh/`, `ooh/`, `linear/`, `print/`.
+- Ids are `<namespace>/<name>`, namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `dooh/`, `ooh/`, `linear/`, `print/`. `custom/<line_item_id>` names a unit a `custom_unit` service line item builds; it is not in the registry.
 - An id never changes meaning. New entries are added in a new registry version, published between releases of this specification; a removed entry is marked retired and stays resolvable.
 - Each entry carries the source standard its values come from. Where no IAB standard exists for a channel, the entry names the body whose standard it follows, or the group is left for a later registry version.
 - A seller MAY only tighten an entry (§ 5.4.2).
@@ -1601,7 +1600,7 @@ Source: aspect ratios and durations from the IAB Tech Lab Digital Video and CTV 
 | `dooh/1x1-6s`, `dooh/1x1-15s`, `dooh/1x1-30s` | Square 1:1 | 6, 15 or 30 seconds |
 | `dooh/custom` | A screen of another shape; resolution and duration in `specs` | — |
 
-- A still image counts as a spot of the line item's duration. Other screen-specific durations, such as 10 seconds, are added in a later registry version.
+- A still image counts as one spot of the format's duration. Other screen-specific durations, such as 10 seconds, are added in a later registry version.
 
 ### C.6 ooh/
 

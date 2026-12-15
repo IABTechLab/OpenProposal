@@ -9,6 +9,12 @@ issue that caused it, so the comment record and the spec history line up.
 
 Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 
+- Status block updated for the 1.0 release; § 1.1 lists the deal mechanisms of § 5.6.1 (open auction removed); § 7 and § 8 brought up to date. Not breaking.
+- Service line items: `deliverable` adds `creative_asset`, `printed_material` and `installation`; `custom_unit` carries `spec`; `custom/<line_item_id>` is a listed namespace.
+- `pricing_id` MUST NOT be reused for a different `cost_method` or `currency` in a later version.
+- New `issued_to.advertiser.categories[]` (Ad Product Taxonomy), checked against `ad_policy` and `exclusivity`.
+- OOH: `ooh.frames` moves to the normative key table; `ooh.shareoftime` applies to static and digital; `ooh.framecount` and `ooh.slots_per_loop` use the settable shape. CTV app ids are SHOULD. Print format list matches Appendix C.
+- Examples: Interval ends are exclusive midnights, seats and catalog ids match, the audio example carries its required fields. Not breaking.
 - § 5.7.1 gives shapes for `frequency_cap` (settable `{ basis, count, period }`) and `device` (selectable, AdCOM Device Types); `environments`, `activation_route` and `third_party_tags` are Reserved until 1.1.
 - § 5.7.1: `device` and `addressable_scale` on addressable linear TV follow in 1.1.
 - New cost method `per_thousand_copies` for print inserts.
@@ -54,7 +60,7 @@ Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 - Handoff: `transaction_mechanism` is optional, absent = `direct_io`, with PR #145's mapping table; `buying_route`, `serving_platform`, `deal_id_issuance`, `buyer_requirements`, `correlation_id` and `supported_order_systems[]` removed; `serving_mode` moves to the profiles (#101, PR #150); `external_references[]` takes `reference_type` (#124, #132, #68); `reporting` moves to Handoff with report types (PR #147); `billing` is `{ invoicing_party, invoice_period, over_delivery }` (#7, #163).
 - Digital profiles: creative inspection and previews must not fire production notifications (#42, PR #118, 14 December). Provisional profile fields named in § 5.7 (14 December).
 - **Channel profiles published in § 5.7** (15 December): display, video, CTV and audio (Provisional); out-of-home (Normative, static additions Reserved), from the OOH working sessions of 18 November and 9 December (#49, #96, #125, #148, #149); linear TV, print and in-app additions (Provisional). Profile key statuses Normative, Provisional and Reserved are defined. `environments`, `device`, `frequency_cap` and `addressable_scale` do not apply to OOH; audio `environments` is streaming only.
-- OOH: every OOH property carries a `venue` id and one DOOH venue-taxonomy entry (OpenOOH 1.2) in `content_categories[]`. OOH `line_type`, `service` and `bills_on` are replaced by core service line items; `screens[]` are properties; spot duration is the `dooh/*` format entry.
+- OOH: every OOH property carries a `frame` id (one face or screen) or a `venue` id (a place or group sold as one unit), and one DOOH venue-taxonomy entry (OpenOOH 1.2) in `content_categories[]`. OOH `line_type`, `service` and `bills_on` are replaced by core service line items; `screens[]` are properties; spot duration is the `dooh/*` format entry.
 - § 5.1.2: a CPM on a service line item counts the delivered impressions of its `applies_to[]` line items (15 December). Not breaking.
 - § 5.2.1: an `app` property is checked against app-ads.txt on the developer domain (#165 comment, 15 December). Not breaking.
 - § 5.6.2: `ReportingOption` gains optional `evidence[]` (#165 comment, 15 December). Not breaking.

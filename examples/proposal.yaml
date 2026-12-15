@@ -13,7 +13,7 @@ issued_to:
     seats:         [{ platform: "exampledsp.example", seat_id: "4421" }]
   advertiser:      { domain: "examplebank.example", legal_name: "Example Bank N.A." }
 status:            published
-offer_window:      { start: "2026-10-01T00:00:00-04:00", end: "2026-12-31T23:59:59-05:00" }
+offer_window:      { start: "2026-10-01T00:00:00-04:00", end: "2027-01-01T00:00:00-05:00" }
 
 sold_as:
   mode:            separately
@@ -35,7 +35,7 @@ case_studies:
     category:      { taxonomy: iab-ad-product, version: "2.0", id: "1197" }   # illustrative id
     objective:     consideration
     results:       [{ metric: brand_lift_consideration, value: 6.2, unit: percentage_points }]
-    period:        { start: "2026-04-01T00:00:00-04:00", end: "2026-06-30T23:59:59-04:00" }
+    period:        { start: "2026-04-01T00:00:00-04:00", end: "2026-07-01T00:00:00-04:00" }
     channels:      [display, video]
     verification:
       level:       third_party_measured

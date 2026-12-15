@@ -1,11 +1,17 @@
 # OpenProposal 1.0 — Example: Audio line item (spec § 6.4)
 # A preferred deal on streaming audio. A seller-built spot is a separate
 # service line item (§ 5.1.2), not a field on this one.
+# A line item of proposal "examplepub-us-q4-2026-omni" (examples/proposal.yaml).
 line_item_id:   "streaming-audio"
 name:           "Streaming audio: 30s host-read or produced"
 status:         published
 channel:        audio
 medium:         streaming
+
+properties:     { available: [{ id: "business-radio-stream", name: "Business Radio (stream)",
+                                seller_relationship: owner, child_audience: general,
+                                ids: [{ type: domain, value: "examplepub.example" }] }],
+                  included: ["business-radio-stream"] }
 
 formats:        { available: ["audio/host-read-30s", "audio/30s"],
                   included: ["audio/30s"],
@@ -27,8 +33,8 @@ commitment:
   currency:     USD
   seats:        [{ platform: "exampledsp.example", seat_id: "4421" }]
 
-flight:         { allowed: { start: "2026-10-01T00:00:00-04:00", end: "2026-12-31T23:59:59-05:00" },
-                  value:   { start: "2026-10-06T00:00:00-04:00", end: "2026-12-21T23:59:59-05:00" } }
+flight:         { allowed: { start: "2026-10-01T00:00:00-04:00", end: "2027-01-01T00:00:00-05:00" },
+                  value:   { start: "2026-10-06T00:00:00-04:00", end: "2026-12-22T00:00:00-05:00" } }
 
 guarantee:
   delivery_type: non_guaranteed
@@ -40,6 +46,7 @@ measurement:    { available: [{ id: seller, measured_by: seller }], included: [s
 transaction_mechanism: { available: [preferred_deal], included: [preferred_deal], max_select: 1 }
 
 audio:
+  placement:     { feed: 1 }        # AdCOM Feed Types: music service
   environments:  { available: ["audio_streaming"], included: ["audio_streaming"] }
-  frequency_cap: { allowed: { max: 6, period: "P1D", basis: listener } }
+  frequency_cap: { allowed: { basis: listener, count: { max: 6 }, period: "P1D" } }
   serving_mode:  dai
