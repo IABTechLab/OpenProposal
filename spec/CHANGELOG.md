@@ -9,6 +9,10 @@ issue that caused it, so the comment record and the spec history line up.
 
 Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 
+- § 5.7.1: `device` and `addressable_scale` on addressable linear TV follow in 1.1.
+- New cost method `per_thousand_copies` for print inserts.
+- Linear TV: assets MUST carry `creative_id`; the traffic order entry in `external_references[]` is SHOULD.
+- Linear TV, print and in-app key tables state each key's marker.
 - `commitment.basis` adds `share` for share-of-voice lines.
 - § 4.1.8 (`negotiation_history[]`) lists the reason codes; an unknown code is read as `other`.
 - § 4.1.6: `offer_window.end` MUST NOT move earlier than a firm entry's `price_valid_until` while it holds.

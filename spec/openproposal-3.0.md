@@ -869,6 +869,7 @@ cost_method:
 | `per_unit` | Units, such as linear spots of the line item's spot length |
 | `per_insertion` | Print insertions |
 | `per_mm` | Print column millimetres |
+| `per_thousand_copies` | Print inserts, per thousand copies distributed |
 
 - An extension term MUST carry `rate_per`, `unit_label` and `cost_definition` (a link to its public definition).
 - **Firm entries.** A pricing entry with `price_valid_until` is firm. Until `price_valid_until` or `offer_window.end`, whichever is earlier, the seller MUST NOT change it, and MUST answer a commitment made under it. The seller MAY decline that commitment only for lack of availability, an exclusivity conflict (§ 5.5.8), an advertiser category it cannot establish where an accepted exclusivity term applies to the inventory and dates (reason code `category_unknown`), or a ground in the legal terms in force when the entry was offered. Without a firm entry, the seller answers as it chooses before `offer_window.end`.
@@ -1063,7 +1064,7 @@ ExternalReference:
 
 - `order`: an IO, OpenDirect Order, traffic order or buyer's estimate. `line`: a line in that order, or an ad server line item. `deal`: the id bid requests carry. `proposal`: another protocol's proposal id for the same deal.
 - A receiver MUST ignore a `reference_type` term it does not understand.
-- The seller MUST record the `deal` entry once a deal id is minted, and the `order` entry once a `direct_io` line item is booked. Either party SHOULD record a `proposal` entry when an agent protocol carried the deal.
+- The seller MUST record the `deal` entry once a deal id is minted, and the `order` entry once a `direct_io` line item is booked; on linear TV the traffic order entry is SHOULD. Either party SHOULD record a `proposal` entry when an agent protocol carried the deal.
 - The party that learns an id writes the entry. Entries are append-only, are not terms, sit outside `record_digest`, and MAY be added after `agreed`.
 - The agreed line item is identified by `proposal_id`, `version` and `line_item_id`. Other systems join through `external_references[]`; a downstream system points back by carrying that baseline.
 
@@ -1109,9 +1110,9 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 | Field | Profiles |
 | :--- | :--- |
 | `environments` | display, video, CTV, streaming audio. Not OOH: a screen's setting is its venue type (§ 5.7.6) |
-| `device` | display, video, CTV, streaming audio, addressable linear TV |
+| `device` | display, video, CTV, streaming audio. Addressable linear TV follows in 1.1 |
 | `frequency_cap` | display (`basis` device), video, CTV (`basis` household), streaming audio (`basis` listener), addressable linear TV where the operator can cap. Not OOH: a shared screen has no person to cap |
-| `addressable_scale` | Digital and addressable profiles. Recomputed against the buyer's selection |
+| `addressable_scale` | Digital profiles. Recomputed against the buyer's selection. Addressable linear TV follows in 1.1 |
 | `activation_route` | Digital and addressable profiles |
 | `buyer_supplied` | Digital and addressable profiles |
 | `third_party_tags` | Digital profiles. In video, the VAST versions accepted |
@@ -1239,12 +1240,12 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 
 **Line item keys.**
 
-| Key | Meaning |
-| :--- | :--- |
-| `linear_tv.selling_title_type` | `rotator` \| `program` \| `package`. The selling title itself is the line item's `name`, such as "Prime M–Su 8–11p"; one line item per selling title |
-| `linear_tv.programs` | Seller-set AdCOM Content with a schedule: one entry for a fixed-position title, the programmes a rotator may run in, or absent with `daypart` used instead. Selectable only for packages where the buyer picks |
-| `linear_tv.break_position` | Selectable position in the break, such as first in pod or A-position. An option MAY carry a price |
-| `linear_tv.rotation` | Buyer-supplied traffic instructions: which spots run, by creative id, in what share, optionally by week or daypart. Usually sent after the deal |
+| Key | Marker | Meaning |
+| :--- | :--- | :--- |
+| `linear_tv.selling_title_type` | seller-set | `rotator` \| `program` \| `package`. The selling title itself is the line item's `name`, such as "Prime M–Su 8–11p"; one line item per selling title |
+| `linear_tv.programs` | seller-set | AdCOM Content with a schedule: one entry for a fixed-position title, the programmes a rotator may run in, or absent with `daypart` used instead. Selectable only for packages where the buyer picks |
+| `linear_tv.break_position` | selectable | Selectable position in the break, such as first in pod or A-position. An option MAY carry a price |
+| `linear_tv.rotation` | supplied | Buyer-supplied traffic instructions: which spots run, by creative id, in what share, optionally by week or daypart. Usually sent after the deal |
 
 **How linear TV reads core fields.**
 
@@ -1255,7 +1256,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 - Availability, commitment and holds are per broadcast week in `weeks[]`, in units by spot length, impressions, or both. A per-spot price is `per_unit`.
 - Named dayparts (early morning to overnight) are values of `daypart`. `billing.invoice_period` is usually `broadcast_month`.
 - Upfront options cancel a share per quarter with `dated_shares[]`. Preemption is the core term.
-- Assets carry a creative id and its registrar (ISCI, Ad-ID). The agency's client, product and estimate numbers are buyer-supplied `external_references[]`.
+- Assets MUST carry `creative_id` and its registrar (ISCI, Ad-ID). The agency's client, product and estimate numbers are buyer-supplied `external_references[]`.
 - Traditional linear sells `direct_io`, with the traffic order id in `external_references[]`; it carries no `serving_mode`. Addressable may run `direct_io` through the operator or `programmatic_guaranteed` through a DSP.
 
 **Follows in 1.1:** `broadcast_day`, addressable audience figures (matched households, unique reach, match rate, match data source), test holdouts, network include and exclude, and the mapping to the EDI / TECC flowcharts and invoices.
@@ -1268,22 +1269,22 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 
 **Line item keys.**
 
-| Key | Meaning |
-| :--- | :--- |
-| `print.frequency` | How often the title publishes |
-| `print.insertion_schedule` | The issues on offer, each with `insertion_id`, `publication_date`, `booking_close` and `materials_close` |
-| `print.placement_options` | Positions such as back cover or first right-hand page, priced as a percentage or flat delta; premium positions MAY be on request |
-| `print.run_scope` | Full run, or named regional or partial editions with their own circulation and price |
-| `print.ink` | `4c` \| `2c` \| `1c` \| black and white, priced per option |
-| `print.circulation` | Circulation per insertion: basis (printed, distributed, sold), quantity, audit body (AAM, IVW) and date |
-| `print.adjustments[]` | Ordered rate-card steps on a pricing entry: frequency, volume, client group, agency, early payment, surcharge |
-| `print.insert_tiers` | Insert pricing per thousand copies by weight, format, folding and attachment |
-| `print.exchange_format` | Order exchange formats the seller also accepts, such as DBCFM |
-| `print.space` | Newspaper: columns and height in millimetres, priced `per_mm` |
-| `print.material_reference` | Magazine: the material hub id (such as DUON) and its status |
+| Key | Marker | Meaning |
+| :--- | :--- | :--- |
+| `print.frequency` | seller-set | How often the title publishes |
+| `print.insertion_schedule` | selectable | The issues on offer, each with `insertion_id`, `publication_date`, `booking_close` and `materials_close` |
+| `print.placement_options` | selectable | Positions such as back cover or first right-hand page, priced as a percentage or flat delta; premium positions MAY be on request |
+| `print.run_scope` | selectable | Full run, or named regional or partial editions with their own circulation and price |
+| `print.ink` | selectable | `4c` \| `2c` \| `1c` \| black and white, priced per option |
+| `print.circulation` | seller-set | Circulation per insertion: basis (printed, distributed, sold), quantity, audit body (AAM, IVW) and date |
+| `print.adjustments[]` | seller-set | Ordered rate-card steps on a pricing entry: frequency, volume, client group, agency, early payment, surcharge |
+| `print.insert_tiers` | seller-set | Insert pricing per thousand copies by weight, format, folding and attachment |
+| `print.exchange_format` | seller-set | Order exchange formats the seller also accepts, such as DBCFM |
+| `print.space` | settable | Newspaper: columns and height in millimetres, priced `per_mm` |
+| `print.material_reference` | supplied | Magazine: the material hub id (such as DUON) and its status |
 
 - Format ids are `print/*`: page-full, page-half, page-third, page-quarter, spread, space-column, insert-loose, insert-bound, special.
-- Pricing is `per_insertion` or `per_mm`. A shortfall is counted in insertions; a missed insertion is made good by a re-run.
+- Pricing is `per_insertion`, `per_mm`, or `per_thousand_copies` for inserts. A shortfall is counted in insertions; a missed insertion is made good by a re-run.
 - Proof of publication is a `proof_of_publication` reporting option with `evidence[]` such as `tear_sheet`.
 - A combination across titles (Kombi) is one line item per title, bundled at the proposal level with `sold_as`.
 - Holds are short, expire at booking close and never convert on their own (§ 5.1.3).
@@ -1293,12 +1294,12 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 
 Mobile is an environment, not a channel (§ 5.1.1). A `display`, `video` or `native` line item whose properties carry `app` ids MAY carry these keys:
 
-| Key | Meaning |
-| :--- | :--- |
-| `app.placement.instl` | Interstitial or full-screen placement, as AdCOM `DisplayPlacement.instl` |
-| `app.placement.reward` | The user gets a reward for watching, as AdCOM `Placement.reward` |
-| `app.placement.api` | API frameworks the placement supports, such as MRAID and OMID |
-| `app.exclusions` | Apps the buyer will not run on, as `{ platform, bundle }` |
+| Key | Marker | Meaning |
+| :--- | :--- | :--- |
+| `app.placement.instl` | seller-set | Interstitial or full-screen placement, as AdCOM `DisplayPlacement.instl` |
+| `app.placement.reward` | seller-set | The user gets a reward for watching, as AdCOM `Placement.reward` |
+| `app.placement.api` | seller-set | API frameworks the placement supports, such as MRAID and OMID |
+| `app.exclusions` | supplied | Apps the buyer will not run on, as `{ platform, bundle }` |
 
 - App identity is the core `app` id with `store` (§ 5.2.1), keyed as the OpenRTB `app` object. Authorisation is checked against app-ads.txt.
 - The `inventory_partner` relationship and a `channel` id inside an app follow in 1.1.
