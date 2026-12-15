@@ -1109,15 +1109,22 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 
 | Field | Profiles |
 | :--- | :--- |
-| `environments` | display, video, CTV, streaming audio. Not OOH: a screen's setting is its venue type (§ 5.7.6) |
+| `environments` | display, video, CTV, streaming audio. Not OOH: a screen's setting is its venue type (§ 5.7.6). Reserved: the shape is settled in 1.1 (OQ-7) |
 | `device` | display, video, CTV, streaming audio. Addressable linear TV follows in 1.1 |
 | `frequency_cap` | display (`basis` device), video, CTV (`basis` household), streaming audio (`basis` listener), addressable linear TV where the operator can cap. Not OOH: a shared screen has no person to cap |
 | `addressable_scale` | Digital profiles. Recomputed against the buyer's selection. Addressable linear TV follows in 1.1 |
-| `activation_route` | Digital and addressable profiles |
+| `activation_route` | Digital and addressable profiles. Reserved: the shape is settled in 1.1 |
 | `buyer_supplied` | Digital and addressable profiles |
-| `third_party_tags` | Digital profiles. In video, the VAST versions accepted |
+| `third_party_tags` | Digital profiles. In video, the VAST versions accepted. Reserved: the shape is settled in 1.1 |
 | `serving_mode` | video (`client_side` \| `ssai` \| `dai`), CTV (`ssai` \| `dai`), audio (`dai` \| `embedded`), digital OOH (`scheduled` \| `dai`, absent = `scheduled`) |
 | `break_position` | video, CTV, audio, linear TV. One name across channels |
+
+**Shapes.**
+
+| Field | Marker | Shape |
+| :--- | :--- | :--- |
+| `frequency_cap` | settable (§ 3.2) | `value` is `{ basis, count, period }`: `basis` `device` \| `household` \| `listener` \| `person`; `count` the most exposures, an integer; `period` an ISO 8601 duration, or `flight`. The seller's `allowed` bounds `count` and `period` |
+| `device` | selectable (§ 3.1) | Options are AdCOM Device Type values (List: Device Types), such as `4` phone or `3` connected TV. `included[]` absent = every listed type |
 
 **Buyer-supplied data.** `buyer_supplied` is written by the buyer and holds data the buyer brings to the line item:
 

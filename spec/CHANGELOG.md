@@ -9,6 +9,7 @@ issue that caused it, so the comment record and the spec history line up.
 
 Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 
+- § 5.7.1 gives shapes for `frequency_cap` (settable `{ basis, count, period }`) and `device` (selectable, AdCOM Device Types); `environments`, `activation_route` and `third_party_tags` are Reserved until 1.1.
 - § 5.7.1: `device` and `addressable_scale` on addressable linear TV follow in 1.1.
 - New cost method `per_thousand_copies` for print inserts.
 - Linear TV: assets MUST carry `creative_id`; the traffic order entry in `external_references[]` is SHOULD.
