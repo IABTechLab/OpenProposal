@@ -9,6 +9,7 @@ issue that caused it, so the comment record and the spec history line up.
 
 Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 
+- § 2: a receiver MUST ignore a key the specification does not define, and MUST NOT treat it as a term (#33).
 - § 5.7.1 defines `buyer_supplied`: `segments[]` narrow the seller's audiences; `suppression_list { list_id, match_key }` removes people as `audiences.excluded[]` does.
 - **New: core and channel profiles** (§ 2.3), **common types** Party, Interval and TaxonomyRef (§ 2.4), and **§ 9 Security considerations** (#155): typed fields govern, free text never instructs an agent.
 - `proposal_id`: minted by the seller only; rules in § 4.1.1 (#31, #24, #73).

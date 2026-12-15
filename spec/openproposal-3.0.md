@@ -72,6 +72,8 @@ specification.
 **Buying together.** Whether a buyer may commit to a subset of a proposal's
 line items, and what a commitment unlocks, is set by `sold_as` (§ 4.1.7).
 
+**Unknown keys.** A receiver MUST ignore a key this specification does not define, and MUST NOT treat it as a term.
+
 ### 2.1 Summary and full representations
 
 Every line item has two representations.
