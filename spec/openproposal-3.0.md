@@ -609,12 +609,12 @@ PropertyId:
 
 | Key | Type | Required | Meaning |
 | :--- | :--- | :--- | :--- |
-| `type` | Enum | REQUIRED | `domain` \| `app` \| `network` \| `call_sign` \| `venue` \| `publication` |
-| `value` | String | REQUIRED | The identifier: a registrable domain, an app's bundle or store id, a network code, a call sign, a venue or frame id, an ISSN or publication id |
-| `registry` | String | OPTIONAL | Who issued the identifier, such as `geopath` or `route` for a venue |
+| `type` | Enum | REQUIRED | `domain` \| `app` \| `network` \| `call_sign` \| `frame` \| `venue` \| `publication`. `frame` is one OOH face or screen; `venue` is a place or group sold as one unit, such as a station |
+| `value` | String | REQUIRED | The identifier: a registrable domain, an app's bundle or store id, a network code, a call sign, a frame id, a venue id, an ISSN or publication id |
+| `registry` | String | OPTIONAL | Who issued the identifier, such as `geopath`, `route` or `move` for a frame |
 | `store` | String | OPTIONAL, with `app` | The app store, as OpenRTB 2.6 `app` |
 
-- Each channel profile states which id types its properties MUST carry. On `display`, `video`, `native`, `ctv` and `audio` (streaming) line items, a property MUST carry at least one `domain` or `app` id. On `linear_tv`, a `network` or `call_sign`. On `ooh`, a `venue`. On `print`, a `publication`.
+- Each channel profile states which id types its properties MUST carry. On `display`, `video`, `native`, `ctv` and `audio` (streaming) line items, a property MUST carry at least one `domain` or `app` id. On `linear_tv`, a `network` or `call_sign`. On `ooh`, a `frame` or a `venue`. On `print`, a `publication`.
 - For a property with an `app` id, `seller_relationship` is checked against app-ads.txt on the developer domain in the store listing.
 - Formats a property supports are stated in the line item's `formats`, not on the property.
 - `total_count` is how many properties the line item runs on. A seller lists as many as it chooses to disclose.
@@ -1140,10 +1140,11 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 **Properties.**
 
 - Each face, screen or venue is a property. A set sold together is one property with `units`.
-- An OOH property MUST carry a `venue` id. `registry` names who issued it, such as `geopath`, `route`, `move` or the owner.
+- An OOH property MUST carry a `frame` id (one face or screen) or a `venue` id (a place or group sold as one unit, such as a station). A frame id's `registry` names who issued it, such as `geopath`, `route`, `move` or the owner.
+- The kind of place is only in `content_categories[]` (below), never in the id type.
 - An OOH property MUST carry exactly one `content_categories[]` entry `{ taxonomy: dooh-venue, version: "1.2", id }`: its venue type, from the AdCOM DOOH venue taxonomy (OpenOOH 1.2).
 - `location` is the face's or screen's AdCOM Geo. `lat` and `lon` SHOULD be given; they MAY be left out for moving media and for audience packages that do not disclose screens.
-- A network, line, station or area buy is a venue property with `ooh.allocation: seller_allocated`.
+- A network, line, station or area buy is a `venue` property with `ooh.allocation: seller_allocated`. The faces the seller assigns are named by their `frame` ids, in `ooh.frames` and in proof of posting.
 - A screen list is never required. Where the seller lists screens, the buyer MAY pick them before booking, in `properties.selected[]`.
 - Per-screen time zone, operating hours and loop length follow in 1.1.
 
@@ -1178,7 +1179,7 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 
 | Key | Meaning |
 | :--- | :--- |
-| `ooh.frames` | Frame ids from a named data source (SPACE, Geopath, the owner's list), as OpenDirect `inventory.frames`. Optional on the proposal: the list usually follows fulfilment |
+| `ooh.frames` | `frame` ids (§ 5.2.1) from a named data source (SPACE, Geopath, Route, MOVE, the owner's list), as OpenDirect `inventory.frames`. Optional on the proposal: the list usually follows fulfilment |
 | `ooh.unit_count` | How many whole units the line item buys when the unit is not a frame, such as 10 bus wraps |
 | `ooh.faces` | On a scroller, how many posters rotate on the face. Seller-set; static `ooh.shareoftime` derives from it (1 on a face held for the period) |
 | `ooh.unit_periods` | The period bought and billed, usually 4 weeks, and how many |
