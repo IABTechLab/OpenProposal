@@ -12,10 +12,10 @@ properties:     { available: [{ id: "weather-app", name: "Example Weather (CTV)"
 
 geo:            { allowed: [{ type: country, values: ["US"] }] }
 
-formats:        { available: ["ctv/instream-15s", "ctv/instream-30s"],
-                  included: ["ctv/instream-15s"],
-                  pricing: { "ctv/instream-30s": { delta_cpm: 8.00 } } }
-specs:          [{ format: "ctv/instream-15s", registry_version: "2026.12" }]
+formats:        { available: ["ctv/15s", "ctv/30s"],
+                  included: ["ctv/15s"],
+                  pricing: { "ctv/30s": { delta_cpm: 8.00 } } }
+specs:          [{ format: "ctv/15s", registry_version: "2026.1" }]
 creative_delivery: { method: upload, due: { before: flight_start, by: "P7D" } }
 
 pricing:

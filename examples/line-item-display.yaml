@@ -51,7 +51,7 @@ formats:
   included:     ["display/300x250"]
   pricing:      { "display/970x250": { delta_cpm: 3.00 } }
 
-specs:          [{ format: "display/300x250", registry_version: "2026.12",
+specs:          [{ format: "display/300x250", registry_version: "2026.1",
                    tighten: { max_file_kb: 150 } }]
 
 creative_delivery:

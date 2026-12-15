@@ -743,7 +743,7 @@ GeoEntry is `{ type, values[] }`, where `type` is one of:
 
 #### 5.4.1 formats
 
-- Format ids come from one IAB Tech Lab format registry, versioned and published with this specification, and namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `linear/`, `ooh/`, `print/`.
+- Format ids come from one IAB Tech Lab format registry, versioned and published with this specification, and namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `dooh/`, `ooh/`, `linear/`, `print/`. Registry version `2026.1` is Appendix C.
 - The registry is seeded from IAB standards: the display New Ad Portfolio; VAST and AdCOM placement types and durations for video, CTV and audio; OpenRTB Native asset sets; linear spot lengths (`linear/30`, `linear/15`); the IAB DOOH guidelines and OpenOOH screen specs; static OOH print sizes; print page units.
 - The line item carries only the id. The spec lives in the registry entry.
 - A price that varies by format is a `pricing` delta, such as a :15 priced off a :30.
@@ -1088,7 +1088,7 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 
 - **Creative inspection.** In the digital profiles, creative inspection and previews MUST NOT fire production notifications: impression, playback, click, viewability, verification or ad error events, including a check of an event URL. Retrieving creative documents, wrappers and media is allowed.
 - `dai`, `scheduled` and `embedded` mean the same in every profile that uses them. An `embedded` audio ad carries no `geo` beyond the property, `device` or `frequency_cap`; its `daypart` bounds air time; it is bought `direct_io`.
-- Format ids are namespaced by channel in the IAB Tech Lab format registry: `display/*`, `video/*`, `audio/*`, `dooh/*`, `ooh/*`, `linear/*`, `print/*`, `native/*`. `specs` only tighten a registry entry.
+- Format ids are namespaced by channel in the IAB Tech Lab format registry (Appendix C): `display/*`, `video/*`, `ctv/*`, `audio/*`, `native/*`, `dooh/*`, `ooh/*`, `linear/*`, `print/*`. `specs` only tighten a registry entry.
 
 #### 5.7.2 Display profile (Provisional)
 
@@ -1440,3 +1440,138 @@ Only the 1 `requestable` field requires a round trip. Everything else the buyer
 touches — 13 fields — resolves against bounds the seller declared up front. That
 ratio is the design claim: composition is constraint satisfaction, and
 negotiation is the exception.
+
+---
+
+## Appendix C — Format registry 2026.1
+
+The seed of the IAB Tech Lab format registry (§ 5.4.1), published with this specification as registry version `2026.1`. A line item names a format by its id; `specs[].registry_version` records `2026.1` (§ 5.4.2).
+
+- Ids are `<namespace>/<name>`, namespaced by channel: `display/`, `video/`, `ctv/`, `audio/`, `native/`, `dooh/`, `ooh/`, `linear/`, `print/`.
+- An id never changes meaning. New entries are added in a new registry version, published between releases of this specification; a removed entry is marked retired and stays resolvable.
+- Each entry carries the source standard its values come from. Where no IAB standard exists for a channel, the entry names the body whose standard it follows, or the group is left for a later registry version.
+- A seller MAY only tighten an entry (§ 5.4.2).
+
+### C.1 display/
+
+Source: IAB New Ad Portfolio, Flexible Size and Fixed Size Ad Specifications (IAB Tech Lab, 2017; fixed-size list updated 2019). Sizes in dp; file weight is initial load / subload in kB.
+
+Flexible units (an aspect ratio with a size range):
+
+| Id | Aspect ratio | Min size | Max size | Max weight (kB) | Replaces |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `display/2x1` | 2:1 | 900x450 | 1800x900 | 250 / 500 | Half Page |
+| `display/2x1-small` | 2:1 | 300x150 | 450x225 | 100 / 200 | — |
+| `display/2x1-xsmall` | 2:1 | 200x100 | 300x150 | 50 / 100 | 120x60 |
+| `display/4x1` | 4:1 | 900x225 | 1800x450 | 250 / 500 | 970x250 Billboard |
+| `display/6x1` | 6:1 | 300x50 | 450x75 | 50 / 100 | 300x50, 320x50 Smartphone Banner |
+| `display/8x1` | 8:1 | 600x75 | 1200x150 | 150 / 300 | 728x90 Leaderboard |
+| `display/10x1` | 10:1 | 900x90 | 1800x180 | 200 / 400 | 970x90 Super Leaderboard |
+| `display/1x1` | 1:1 | 300x300 | 450x450 | 150 / 300 | 300x250 Medium Rectangle |
+| `display/1x2` | 1:2 | 300x600 | 450x900 | 200 / 400 | 300x600 |
+| `display/1x3` | 1:3 | 300x900 | 450x1350 | 250 / 500 | 300x1050 Portrait |
+| `display/1x4` | 1:4 | 160x640 | 240x960 | 150 / 300 | 160x600 Skyscraper |
+| `display/9x16` | 9:16 | 300x540 | 450x800 | 200 / 400 | — |
+| `display/full-9x16` | 9:16 | 600x1067 | 900x1600 | 300 / 600 | Full page portrait |
+| `display/full-10x16` | 10:16 | 800x1280 | 1200x1920 | 300 / 600 | Full page portrait |
+| `display/full-2x3` | 2:3 | 300x450 | 450x675 | 200 / 400 | Full page portrait |
+| `display/full-3x4` | 3:4 | 600x800 | 900x1200 | 300 / 600 | Full page portrait |
+| `display/full-16x9` | 16:9 | 1067x600 | 1600x900 | 300 / 600 | Full page landscape |
+| `display/full-16x10` | 16:10 | 1280x800 | 1920x1200 | 300 / 600 | Full page landscape |
+| `display/full-3x2` | 3:2 | 450x300 | 675x450 | 200 / 400 | Full page landscape |
+| `display/full-4x3` | 4:3 | 800x600 | 1200x900 | 300 / 600 | Full page landscape |
+
+Fixed sizes (in transition to the flexible units, still widely traded):
+
+| Id | Name | Size (px) | Max weight (kB) |
+| :--- | :--- | :--- | :--- |
+| `display/970x250` | Billboard | 970x250 | 250 / 500 |
+| `display/728x90` | Leaderboard | 728x90 | 150 / 300 |
+| `display/300x250` | Medium Rectangle | 300x250 | 150 / 300 |
+| `display/300x600` | Half Page | 300x600 | 250 / 500 |
+| `display/300x1050` | Portrait | 300x1050 | 250 / 500 |
+| `display/160x600` | Skyscraper | 160x600 | 150 / 300 |
+| `display/320x50` | Smartphone Banner | 320x50 | 50 / 100 |
+| `display/300x50` | Smartphone Banner | 300x50 | 50 / 100 |
+| `display/120x60` | 120x60 | 120x60 | 50 / 100 |
+| `display/interstitial` | Mobile Phone Interstitial | 640x1136, 750x1334 or 1080x1920 | 300 / 600 |
+
+### C.2 video/ and ctv/
+
+Source: IAB Tech Lab Ad Format Guidelines for Digital Video and CTV (August 2022). Linear in-stream ads, pre-, mid- or post-roll, delivered by VAST. Preferred aspect ratio 16:9; 4:3, 21:9, square and vertical where the player supports them. Each ad supplies high, medium and low renditions; CTV uses the high-definition rendition (up to 1080p, or 4K where the publisher accepts it).
+
+| Id | Format | Duration |
+| :--- | :--- | :--- |
+| `video/6s`, `ctv/6s` | Linear | 6 seconds |
+| `video/15s`, `ctv/15s` | Linear | 15 seconds |
+| `video/30s`, `ctv/30s` | Linear | 30 seconds |
+| `video/60s`, `ctv/60s` | Linear | 60 seconds (commonly accepted, used sparingly) |
+| `video/bumper`, `ctv/bumper` | Linear, short form | 3 to 10 seconds |
+| `video/long-form`, `ctv/long-form` | Linear, long form | 1 to 5 minutes |
+| `video/nonlinear-overlay`, `ctv/nonlinear-overlay` | Nonlinear overlay over content | Runs alongside content |
+| `ctv/picture-in-picture` | Nonlinear: ad and content on screen together (such as double box) | Runs alongside content |
+| `video/companion` | Companion to a linear or nonlinear ad, outside the player. Not on CTV except as an end card | — |
+
+- An interactive linear ad's compulsory portion is 15 to 30 seconds.
+- Placement type, skippability and playback method are in the video and CTV profiles (§ 5.7.3, § 5.7.4), not in the format id.
+
+### C.3 native/
+
+Source: IAB Tech Lab OpenRTB Native Ads Specification 1.2. The id is the Native `plcmttype`; the assets each placement requires are named in the entry.
+
+| Id | Native placement type | Required assets |
+| :--- | :--- | :--- |
+| `native/in-feed` | 1: in the feed of content | Title, main image, sponsored-by |
+| `native/in-content` | 2: in the atomic unit of the content | Title, main image, sponsored-by |
+| `native/outside-content` | 3: outside the core content | Title, main image, sponsored-by |
+| `native/recommendation` | 4: recommendation widget | Title, main image, sponsored-by |
+
+### C.4 audio/
+
+Source: IAB Tech Lab VAST 4.x audio ads. No IAB guideline fixes audio lengths; the entries below follow common practice and are confirmed with the audio sub-group in a later registry version.
+
+| Id | Duration |
+| :--- | :--- |
+| `audio/15s` | 15 seconds |
+| `audio/30s` | 30 seconds |
+| `audio/60s` | 60 seconds |
+| `audio/host-read-30s`, `audio/host-read-60s` | Read by the show's host: 30 or 60 seconds |
+
+### C.5 dooh/
+
+Source: aspect ratios and durations from the IAB Tech Lab Digital Video and CTV guidelines (C.2); screen placement as AdCOM 1.0 `Placement` with `Dooh`; venue type from the OpenOOH venue taxonomy, on the property (§ 5.7.6). The id carries the screen orientation and the spot duration (§ 5.7.6).
+
+| Id | Screen | Spot duration |
+| :--- | :--- | :--- |
+| `dooh/16x9-6s`, `dooh/16x9-15s`, `dooh/16x9-30s` | Landscape 16:9 | 6, 15 or 30 seconds |
+| `dooh/9x16-6s`, `dooh/9x16-15s`, `dooh/9x16-30s` | Portrait 9:16 | 6, 15 or 30 seconds |
+| `dooh/1x1-6s`, `dooh/1x1-15s`, `dooh/1x1-30s` | Square 1:1 | 6, 15 or 30 seconds |
+| `dooh/custom` | A screen of another shape; resolution and duration in `specs` | — |
+
+- A still image counts as a spot of the line item's duration. Other screen-specific durations, such as 10 seconds, are added in a later registry version.
+
+### C.6 ooh/
+
+No IAB standard defines static poster sizes. Static sizes follow the market's own standard (OAAA in the US, SPACE in the UK) and are added in registry version 2026.2 with the OOH working group. Until then a static line item uses `ooh/custom`, with the size, bleed and material in `specs`.
+
+### C.7 linear/
+
+Source: broadcast spot lengths, decided in the linear TV session of 11 December 2026.
+
+| Id | Spot length |
+| :--- | :--- |
+| `linear/15` | 15 seconds |
+| `linear/30` | 30 seconds |
+| `linear/60` | 60 seconds |
+
+### C.8 print/
+
+No IAB standard defines print units. These are the print working group's starter ids; trim, bleed, safe area, colour profile and PDF/X standard are each publication's, in `specs`.
+
+| Id | Unit |
+| :--- | :--- |
+| `print/page-full`, `print/page-half`, `print/page-third`, `print/page-quarter`, `print/page-sixteenth` | Page units |
+| `print/spread` | Two facing pages |
+| `print/space-column` | Newspaper space, in columns and millimetres, priced `per_mm` |
+| `print/insert-loose`, `print/insert-bound`, `print/insert-glued` | Inserts |
+| `print/special` | Gatefold, cover wrap, sampling, die-cut |

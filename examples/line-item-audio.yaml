@@ -7,8 +7,8 @@ status:         published
 channel:        audio
 medium:         streaming
 
-formats:        { available: ["audio/host-read-30s", "audio/produced-30s"],
-                  included: ["audio/produced-30s"],
+formats:        { available: ["audio/host-read-30s", "audio/30s"],
+                  included: ["audio/30s"],
                   pricing: { "audio/host-read-30s": { delta_cpm: 9.00 } } }
 creative_delivery: { method: upload, due: { before: flight_start, by: "P10D", business_days: true } }
 
