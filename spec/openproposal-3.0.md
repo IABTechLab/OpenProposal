@@ -990,6 +990,7 @@ How the line item runs, is proven and is billed.
 - Absent = `direct_io`: an insertion order, landing in an OpenDirect 2.1 Order and Line or in the seller's own order system (TV traffic, OOH booking, print order systems). Linear TV, print and static OOH line items usually write nothing.
 - One promise per line item. `guarantee.delivery_type` stands for the line, and every mechanism offered MUST allow it: `direct_io` any; `programmatic_guaranteed` `guaranteed` or `share_of_voice`; `preferred_deal` and `private_auction` `non_guaranteed`. The same inventory sold both ways is two line items.
 - With a deal mechanism, the seller's ad server or SSP mints the deal id at commitment and the seller records it in `external_references[]` with `reference_type: deal`. `commitment.seats[]` says whose seats it is for. Before commitment, the seats in `issued_to` (or `issued_to.route.nodes[]`) say the deal can reach the buyer.
+- A seat is always one `{ platform, seat_id }` entry, in `issued_to.buyer.seats[]`, `route.allowed_seats[]` and `commitment.seats[]` alike. At handoff the seller groups the entries by `platform` into the Deals API's and OpenRTB's per-DSP `wseat` lists; nothing is lost either way.
 
 | Mechanism | Hands off to |
 | :--- | :--- |
