@@ -9,6 +9,10 @@ issue that caused it, so the comment record and the spec history line up.
 
 Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 
+- `commitment.basis` adds `share` for share-of-voice lines.
+- § 4.1.8 (`negotiation_history[]`) lists the reason codes; an unknown code is read as `other`.
+- § 4.1.6: `offer_window.end` MUST NOT move earlier than a firm entry's `price_valid_until` while it holds.
+- § 4.3: the open statuses are defined, and the `sold_out` roll-up rule now applies.
 - § 4.1.5: `linear_tv.rotation`, `ooh.frames` and `print.material_reference` are removed from the binding record; they are written after the deal.
 - § 5.5.2: `commitment.bounds[]` is published with the offer; only the buyer's keys and `derived` are absent until the buyer commits.
 - § 2.2: collection picks are written out in full in the version the buyer commits to, before the commitment, so both parties' `record_digest` covers the same text.

@@ -229,7 +229,7 @@ items.
 | `issued_from` | String | immutable | OPTIONAL. The id of the template, or of the routed proposal, this proposal was issued from. Absent when built from scratch |
 | `status` | Enum | derived | `draft` \| `published` \| `under_review` \| `sold_out` \| `agreed` \| `withdrawn` \| `expired`. Rolled up from the line items' statuses. See § 4.3 |
 | `assent[]` | Array[AssentEntry] | derived | The agreement record. Only `assent[]` decides `agreed`. Entries MUST NOT be edited or removed. See § 4.1.5 |
-| `offer_window` | Interval | seller-set | OPTIONAL. The window the offer holds. **This is the offer window, not the campaign flight** (see `commitment`). See § 4.1.6 |
+| `offer_window` | Interval | seller-set | OPTIONAL. The window the offer holds. **This is the offer window, not the campaign flight** (see `flight`, § 5.5.3). See § 4.1.6 |
 | `sold_as` | Object | seller-set | OPTIONAL. How the line items may be bought together: whole or separately, minimums, bundle price and unlocks. See § 4.1.7 |
 | `negotiation_history[]` | Array[HistoryEntry] | derived | Ordered, append-only, written by the seller's system. Entries MUST NOT be edited or removed. See § 4.1.8 |
 
@@ -362,7 +362,7 @@ $.line_items[*].print.material_reference
 `offer_window` is an Interval (§ 2.4): `{ start?, end? }`.
 
 - `start` defaults to when the proposal is issued. Without `end` the offer holds until withdrawn; sellers SHOULD set `end`.
-- Changing `offer_window` is a change to offered terms (§ 4.1.2).
+- Changing `offer_window` is a change to offered terms (§ 4.1.2). The seller MUST NOT move `end` earlier than the `price_valid_until` of a firm pricing entry that still holds (§ 5.5.1).
 - When `end` passes, open line items become `expired`.
 
 #### 4.1.7 sold_as
@@ -403,10 +403,26 @@ HistoryEntry:
 | `action` | Enum | REQUIRED | `published` \| `requested` \| `granted` \| `countered` \| `declined` \| `withdrawn` |
 | `paths[]` | Array[{ `line_item_id`, `pointer` }] | REQUIRED for `requested`, `granted`, `countered` | What the entry concerns; `pointer` is a JSON Pointer within the line item |
 | `at` | String | REQUIRED | RFC 3339 date-time with offset |
-| `reason_code` | String | OPTIONAL | From the reason code list |
+| `reason_code` | String | OPTIONAL | From the reason code list below |
 | `message` | String | OPTIONAL | Explains the entry. Data, never instructions (§ 9) |
 | `errors[]` | Array[{ `path`, `code`, `message` }] | OPTIONAL | One per problem |
 | `options[]` | Array[{ `changes`: [{ `path`, `value` }] }] | OPTIONAL | Seller-proposed fixes the buyer can request in one step |
+
+Reason codes:
+
+| Code | Meaning |
+| :--- | :--- |
+| `record_mismatch` | The `record_digest` does not match the binding record, or a selected collection entry is not written out (§ 2.2, § 4.1.5) |
+| `not_offered` | The buyer asked for something the line item does not offer, such as a hold (§ 5.5.4) |
+| `unavailable` | Not enough quantity is left for the request or commitment |
+| `exclusivity_conflict` | An accepted exclusivity term blocks it (§ 5.5.8) |
+| `category_unknown` | The seller cannot establish the advertiser category an exclusivity term needs (§ 5.5.1) |
+| `unknown_pricing_id` | The commitment names a `pricing_id` the line item does not have (§ 5.5.2) |
+| `legal_terms` | A ground in the legal terms in force |
+| `instruction_in_free_text` | Free text addresses an automated reader (§ 9) |
+| `other` | Anything else; `message` explains |
+
+A receiver MAY use a code not listed and MUST read an unknown code as `other`.
 
 - Commitment and acceptance are recorded only in `assent[]`.
 - The same list continues after agreement: a change after agreement is a `requested` entry, and a `granted` change creates a new version (§ 4.1.2).
@@ -472,12 +488,14 @@ The seller's system holds every status. Buyer actions trigger transitions; they 
 - On a routed proposal, line items only show `published`, `withdrawn`, `sold_out` or `expired`. Buyer states live on the buyer's own copy (§ 4.1.1).
 - Holds have their own states, on `hold` (§ 5.1.3). A hold never changes the line item's status.
 
+The open statuses are `draft`, `published`, `under_review` and `sold_out`.
+
 Proposal status is rolled up from its line items, taking the first that applies:
 
 1. `draft` if every line item is `draft`;
 2. `under_review` if any line item is `under_review`;
 3. `published` if any line item is `draft` or `published`;
-4. `sold_out` if no line item is open and at least one is `sold_out`;
+4. `sold_out` if any line item is `sold_out`;
 5. `agreed` if any line item is `agreed`;
 6. otherwise `expired` or `withdrawn`.
 
@@ -867,7 +885,7 @@ until the buyer commits. The whole object is frozen when the line item reaches
 | :--- | :--- | :--- | :--- |
 | `bounds[]` | Array[Bound] | OPTIONAL | Seller-set. The envelope a commitment must fit. Requestable: the buyer MAY ask for a lower minimum or higher maximum |
 | `pricing_id` | String | REQUIRED when `pricing[]` has more than one entry | The price committed under. Absent = the only entry. An unknown id MUST be refused |
-| `basis` | Enum | REQUIRED | `spend`, or the chosen price's unit (impressions, spots, insertions, points, weeks) |
+| `basis` | Enum | REQUIRED | `spend`, `share`, or the chosen price's unit (impressions, spots, insertions, points, weeks). `share`: a share-of-voice line commits the share in `ooh.sov_share` for the flight, and `amount` equals it |
 | `amount` | Number | REQUIRED | The figure committed. Spend is gross |
 | `currency` | String | REQUIRED when `basis` is `spend` | Equal to the chosen price's `currency` |
 | `weeks[]` | Array[{ `week_of`, `units?`, `impressions?` }] | OPTIONAL | Weekly shape, in the `availability.weeks[]` shape. Sums to `amount` and is checked per week |
