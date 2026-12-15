@@ -508,7 +508,7 @@ A line item with `channel: service` carries no Inventory, Targeting or Creative 
 | `conditions` | String | OPTIONAL | Conditions for delivery, such as a minimum spend for a readout |
 | `applies_to[]` | Array[String] | REQUIRED | The line items it measures |
 
-A service line item is priced like any line item (flat fee or CPM). Bonus insights are a service line item named in `sold_as.unlocks[].add_ons[]` at a price of 0.
+A service line item is priced like any line item (flat fee or CPM). A CPM on a service line item counts the delivered impressions of its `applies_to[]` line items. Bonus insights are a service line item named in `sold_as.unlocks[].add_ons[]` at a price of 0.
 
 - Production is a service line item: `creative_build`, `custom_unit`, `print_production` or `installation`. It carries its own price and terms, and `applies_to[]` lets one build serve several line items. `delivered_by` may be a duration after the buyer's assets arrive. Production included in the price is a service line item at a price of 0, bundled by `sold_as`.
 - A `custom_unit` service line item describes the unit it builds. Assets built for it use the format id `custom/<line_item_id>`.
@@ -582,6 +582,7 @@ PropertyId:
 | `store` | String | OPTIONAL, with `app` | The app store, as OpenRTB 2.6 `app` |
 
 - Each channel profile states which id types its properties MUST carry. On `display`, `video`, `native`, `ctv` and `audio` (streaming) line items, a property MUST carry at least one `domain` or `app` id. On `linear_tv`, a `network` or `call_sign`. On `ooh`, a `venue`. On `print`, a `publication`.
+- For a property with an `app` id, `seller_relationship` is checked against app-ads.txt on the developer domain in the store listing.
 - Formats a property supports are stated in the line item's `formats`, not on the property.
 - `total_count` is how many properties the line item runs on. A seller lists as many as it chooses to disclose.
 
@@ -803,6 +804,7 @@ cost_method:
 | `CPP` | Rating points (linear). Also written `GRP` |
 | `FLAT` | Nothing: one price |
 | `per_period` | Periods, such as OOH weeks |
+| `per_unit` | Units, such as linear spots of the line item's spot length |
 | `per_insertion` | Print insertions |
 | `per_mm` | Print column millimetres |
 
@@ -976,8 +978,10 @@ How the line item runs, is proven and is billed.
 | `provided_metrics[]` | Array[String] | OPTIONAL | Metrics beyond those every report carries |
 | `latency` | String | OPTIONAL | ISO 8601 duration |
 | `source` | String | OPTIONAL | A measurement option id. Absent = `measurement.invoiced_on` |
+| `evidence[]` | Array[String] | OPTIONAL | The evidence types the seller promises with the report, such as `play_log`, `display_capture`, `posting_photo`, `install_record` (OOH) or `tear_sheet` (print). The channel profile names its types |
 
 - Every report carries the invoiced unit and each `guarantee.metrics[]` value.
+- Listing the faces or screens actually assigned, by id, is report content and follows with the `close_out` shape.
 - `close_out` is the final report after `final_after`: final counts against `commitment.amount` and each guarantee level, any shortfall, and the makegood or credit applied. Its JSON shape follows after 1.0. Reconciliation stays downstream.
 
 #### 5.6.3 external_references[]
@@ -1011,22 +1015,217 @@ ExternalReference:
 
 ### 5.7 Channel profiles
 
-Some fields describe only some channels. They are in the channel profiles (§ 2.3), not in core:
+A profile adds keys to the line item, under the channel's name, and says which property id types its properties carry (§ 2.3, § 5.2.1). It adds no keys to the property.
+
+Every profile key has one of three statuses in 1.0:
+
+- **Normative.** Implemented as written by any party that trades the channel under 1.0.
+- **Provisional.** Implementers MAY use it. Its name and shape MAY change before it becomes normative in 1.1.
+- **Reserved.** The name and meaning are fixed; the shape is settled in 1.1. Parties MAY use it by agreement. A receiver that does not support it MUST ignore it and MUST NOT treat it as a term.
+
+| Profile | `channel` | Status in 1.0 | Section |
+| :--- | :--- | :--- | :--- |
+| Display | `display` | Provisional | § 5.7.2 |
+| Video | `video` | Provisional | § 5.7.3 |
+| CTV | `ctv` | Provisional | § 5.7.4 |
+| Audio | `audio` | Provisional | § 5.7.5 |
+| Out-of-home | `ooh` | Normative; static additions Reserved | § 5.7.6 |
+| Linear TV | `linear_tv` | Reserved | § 5.7.7 |
+| Print | `print` | Reserved | § 5.7.8 |
+| In-app (mobile) | `display`, `video` or `native` on app properties | Reserved | § 5.7.9 |
+| Native | `native` | Core fields only; formats in `native/*` | — |
+| Service | `service` | Core fields only | § 5.1.2 |
+
+A field that names a core field (such as `formats` or `guarantee`) says how that profile reads the core field. It is not a second field.
+
+#### 5.7.1 Fields shared by several profiles
 
 | Field | Profiles |
 | :--- | :--- |
-| `environments` | display, video, CTV, streaming audio, digital OOH |
-| `device` | Digital and addressable profiles |
-| `frequency_cap` | Digital and addressable profiles, with `basis` device, household or listener |
+| `environments` | display, video, CTV, streaming audio. Not OOH: a screen's setting is its venue type (§ 5.7.6) |
+| `device` | display, video, CTV, streaming audio, addressable linear TV |
+| `frequency_cap` | display (`basis` device), video, CTV (`basis` household), streaming audio (`basis` listener), addressable linear TV where the operator can cap. Not OOH: a shared screen has no person to cap |
 | `addressable_scale` | Digital and addressable profiles. Recomputed against the buyer's selection |
 | `activation_route` | Digital and addressable profiles |
 | `buyer_supplied` | Digital and addressable profiles |
-| `third_party_tags` | Digital profiles |
+| `third_party_tags` | Digital profiles. In video, the VAST versions accepted |
 | `serving_mode` | video (`client_side` \| `ssai` \| `dai`), CTV (`ssai` \| `dai`), audio (`dai` \| `embedded`), digital OOH (`scheduled` \| `dai`, absent = `scheduled`) |
+| `break_position` | video, CTV, audio, linear TV. One name across channels |
 
 - **Creative inspection.** In the digital profiles, creative inspection and previews MUST NOT fire production notifications: impression, playback, click, viewability, verification or ad error events, including a check of an event URL. Retrieving creative documents, wrappers and media is allowed.
 - `dai`, `scheduled` and `embedded` mean the same in every profile that uses them. An `embedded` audio ad carries no `geo` beyond the property, `device` or `frequency_cap`; its `daypart` bounds air time; it is bought `direct_io`.
-- Some profile fields are **Provisional** in 1.0: implementers MAY use them, and their names MAY change before they become normative in 1.1. These include placement fields in the display, video and CTV profiles; programmes and `break_position` in the video and CTV profiles; and `placement.feed`, `episodes`, `retention` and `break_position` in the audio profile. `break_position` is one name across channels.
+- Format ids are namespaced by channel in the IAB Tech Lab format registry: `display/*`, `video/*`, `audio/*`, `dooh/*`, `ooh/*`, `linear/*`, `print/*`, `native/*`. `specs` only tighten a registry entry.
+
+#### 5.7.2 Display profile (Provisional)
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `display.placement` | Object | OPTIONAL | Seller-set. What every impression is, in AdCOM terms: `instl` (interstitial), `reward` (rewarded), `refresh` |
+
+- The guarantee is usually `viewable_rate`. `frequency_cap.basis` is `device`.
+
+#### 5.7.3 Video profile (Provisional)
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `video.placement` | Object | REQUIRED | Seller-set. What every impression is: `plcmt` (AdCOM video placement subtype, REQUIRED), `skip`, `skipafter`, `playbackmethod` |
+| `video.break_position` | Object | OPTIONAL | Selectable (§ 3.1). Where in the stream the ad plays: pre-roll, mid-roll, first in pod, as AdCOM `startdelay`, `podseq` and `slotinpod`. An option MAY carry a price |
+| `video.programs` | Array[AdCOM Content] | OPTIONAL | Seller-set. The content the line item serves within, with a schedule for live events and what happens when one does not air |
+
+- The guarantee is usually `completion_rate`. `serving_mode` is `client_side` or `ssai`.
+
+#### 5.7.4 CTV profile (Provisional)
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `ctv.placement` | Object | OPTIONAL | As `video.placement`. `plcmt` present means the line item sells video |
+| `ctv.break_position` | Object | OPTIONAL | As `video.break_position` |
+| `ctv.programs` | Array[AdCOM Content] | OPTIONAL | As `video.programs`: shows and live events, with a schedule |
+
+- Properties carry an `app` id with `store` (§ 5.2.1). Authorisation is checked against app-ads.txt.
+- `environments` is `ctv`. `serving_mode` is `ssai` or `dai`. `frequency_cap.basis` is usually `household`. The guarantee is usually `completion_rate`.
+
+#### 5.7.5 Audio profile (Provisional)
+
+`medium` is `streaming`, `podcast` or `broadcast`.
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `audio.placement.feed` | Integer | REQUIRED | Seller-set. The feed the ad runs in, from the AdCOM Feed Types list, such as Podcast (3) |
+| `audio.episodes` | Enum | REQUIRED for podcast and catch-up feeds | Seller-set. `new` \| `catalog` \| `all` |
+| `audio.retention` | String | OPTIONAL | Seller-set. For an `embedded` ad, how long it stays in every copy of the content, as an ISO 8601 duration |
+| `audio.break_position` | Object | OPTIONAL | Selectable. Pre-roll, mid-roll or post-roll. An option MAY carry a price |
+
+- `environments`, `device` and `frequency_cap` apply to `streaming` only. Broadcast audio carries none of them.
+- The guarantee is usually `completion_rate`. Format ids are `audio/*`, such as `audio/host-read-30s`.
+
+#### 5.7.6 Out-of-home profile (Normative)
+
+`medium` is `static`, `digital` or `both`. Keys marked digital apply when `medium` is `digital` or `both`. A line item mixing static and digital has one pricing basis; otherwise it is two line items (§ 5.1.1).
+
+**Properties.**
+
+- Each face, screen or venue is a property. A set sold together is one property with `units`.
+- An OOH property MUST carry a `venue` id. `registry` names who issued it, such as `geopath`, `route` or the owner.
+- An OOH property MUST carry exactly one `content_categories[]` entry `{ taxonomy: dooh-venue, version: "1.2", id }`: its venue type, from the AdCOM DOOH venue taxonomy (OpenOOH 1.2).
+- `location` is the face's or screen's AdCOM Geo. `lat` and `lon` SHOULD be given; they MAY be left out for moving media and for audience packages that do not disclose screens.
+- A network, line, station or area buy is a venue property with `ooh.allocation: seller_allocated`.
+- A screen list is never required. Where the seller lists screens, the buyer MAY pick them before booking, in `properties.selected[]`.
+- Per-screen time zone, operating hours and loop length follow in 1.1.
+
+**Line item keys.**
+
+| Key | Type | Required | Meaning |
+| :--- | :--- | :--- | :--- |
+| `ooh.allocation` | Enum | OPTIONAL, default `all` | Selectable. `all`: the line runs on every listed unit. `seller_allocated`: the seller assigns units from the properties, and `ooh.framecount` says how many. Static and digital |
+| `ooh.framecount` | Integer | REQUIRED with `seller_allocated` | Settable. How many faces or screens the line item gets, as OpenDirect `framecount` |
+| `ooh.audience_metrics` | Object | OPTIONAL | Derived. Planning figures the seller does not promise: `{ reach?, cover?, frequency?, source? }`. `source` is a measurement option id |
+| `ooh.billing_cycle` | String | REQUIRED when `billing.invoice_period` is `cycle` | Seller-set. The cycle length, as an ISO 8601 duration, such as `P28D` |
+| `ooh.shareoftime` | Number | OPTIONAL | Digital. Seller-set. The screen's default share of total time for one advertiser, a decimal from 0 to 1, such as 0.125 with eight advertisers |
+| `ooh.sov_basis` | Enum | REQUIRED with `ooh.sov_share` | Digital. Seller-set. What the share is of: `total_time` (every second of the hour, ad and non-ad) \| `advertising_time` (ad time only) \| `loop` \| `impressions` |
+| `ooh.sov_share` | Settable | OPTIONAL | Digital. Settable (§ 3.2) `{ allowed, default?, value }`: the share the campaign buys under `ooh.sov_basis`, a decimal from 0 to 1. The line item commits to it and prices on it |
+| `ooh.slots_per_loop` | Integer | OPTIONAL | Digital. Settable. Slots per loop on each looped screen, used when `ooh.sov_basis` is `loop`. Plays per hour = `slots_per_loop` × 3600 / loop length in seconds |
+| `ooh.delivery_counting` | Object | REQUIRED on a digital line | Digital. Seller-set. How plays count: `{ play_tolerance_ms?, partial_play_credit? }`. When the line counts impressions, each screen's multiplier comes from the measurement option `measurement.invoiced_on` names |
+| `ooh.serving_mode` | Enum | OPTIONAL, default `scheduled` | Digital. `scheduled` (the owner's scheduler pushes plays to the player) \| `dai` |
+
+**How OOH reads core fields.**
+
+- **Impressions, not impacts.** Forecast impressions or plays are `availability` (§ 5.2.3), recomputed over the selected screens and the hours inside `daypart`. On an impression-counted line the impression goal is `commitment.amount`; promised reach or frequency is `guarantee.metrics[]`. The audience source (Geopath, Route, a JIC) and any post-campaign study (such as footfall) are `measurement` options.
+- **What the buyer commits to.** A CPM line commits impressions. A `per_period` or share line commits a share for the flight, with no impression reporting owed. Impression buys are digital only; on static, impressions are planning guidance.
+- **Delivery type.** Loop and rotary buys are `share_of_voice`. A domination is `guaranteed` delivery plus exclusivity with `scope: sole` and `separation: location`, one term per line item, committed together under `sold_as.mode: whole`.
+- **Spot duration** is the duration in the `dooh/*` format entry, not a key. A 30-second creative on 15-second spots is one play that takes two spots back to back.
+- **Prohibitions** are `property.ad_policy` (§ 5.2.1): prohibited categories, prohibited advertisers, and `except_advertisers[]` for a category barred except named advertisers. A rule for some screens uses `ad_policy.units[]`.
+- **Preemption** uses reason `exclusivity` for a later domination. Makegoods are `guarantee.makegood`, usually `same_unit` or `added_time`.
+- **Proof.** A `proof_of_performance` reporting option lists its `evidence[]` (§ 5.6.2): `play_log` and `display_capture` (digital), `posting_photo` and `install_record` (static).
+- **Production.** Printing and installation are service line items (§ 5.1.2). Material deadlines are `creative_delivery.due`.
+- `environments`, `device`, `frequency_cap` and `addressable_scale` are not used on OOH.
+
+**Static additions (Reserved).**
+
+| Key | Meaning |
+| :--- | :--- |
+| `ooh.frames` | Frame ids from a named data source (SPACE, Geopath, the owner's list), as OpenDirect `inventory.frames`. Optional on the proposal: the list usually follows fulfilment |
+| `ooh.unit_count` | How many whole units the line item buys when the unit is not a frame, such as 10 bus wraps |
+| `ooh.faces` | On a scroller, how many posters rotate on the face. Seller-set; static `ooh.shareoftime` derives from it (1 on a face held for the period) |
+| `ooh.unit_periods` | The period bought and billed, usually 4 weeks, and how many |
+| `ooh.posting_schedule` | The posting cycles on offer, each with `cycle_id`, `posting_date`, `takedown_date`, `booking_close` and `materials_close`. The buyer picks cycles |
+| `ooh.minflight`, `ooh.maxflight` | The shortest and longest flight the unit is sold for, as OpenDirect Product |
+| `ooh.material` | Printed material: type, print size, bleed, and `ship_to` when the agency ships |
+| `ooh.removal` | Who removes the material, when, and at what cost |
+
+**Follows in 1.1, no keys yet:** premium or quality class, area coverage, `spotbreaklength`, sync groups, pacing (`distribution`), audit and reference period of audience figures, landlord and local-authority permits as a review step.
+
+#### 5.7.7 Linear TV profile (Reserved)
+
+`medium` is `traditional` or `addressable`. A linear line item is never labelled `video` or `ctv`.
+
+**Properties.** The property is the network or station, with a `network` or `call_sign` id. A local station's market is its `location`. Linear properties are exempt from the domain-or-app rule; `seller_relationship` still applies (rep firms, unwired networks) with no ads.txt check. National or local is `geo`: national, or DMAs. An addressable operator's properties are the networks on its footprint, usually sold as `reseller`.
+
+**Line item keys (Reserved).**
+
+| Key | Meaning |
+| :--- | :--- |
+| `linear_tv.selling_title_type` | `rotator` \| `program` \| `package`. The selling title itself is the line item's `name`, such as "Prime M–Su 8–11p"; one line item per selling title |
+| `linear_tv.programs` | Seller-set AdCOM Content with a schedule: one entry for a fixed-position title, the programmes a rotator may run in, or absent with `daypart` used instead. Selectable only for packages where the buyer picks |
+| `linear_tv.break_position` | Selectable position in the break, such as first in pod or A-position. An option MAY carry a price |
+| `linear_tv.rotation` | Buyer-supplied traffic instructions: which spots run, by creative id, in what share, optionally by week or daypart. Usually sent after the deal |
+
+**How linear TV reads core fields.**
+
+- Spot lengths are format ids: `linear/15`, `linear/30`, `linear/60`.
+- A demo is an `audiences` entry, such as `A25-54` with provenance `nielsen`.
+- The ratings stream is a `measurement` option: `measured_by` (Nielsen or an alternative currency) and `qualifier` (C3, C7, Live+SD). Under `CPP` or an audience guarantee, `measurement.invoiced_on` names it.
+- The audience guarantee is `guarantee.metrics[]` (`impressions` or `grps` on the demo). ADUs are `guarantee.makegood { window, type: same_unit }`.
+- Availability, commitment and holds are per broadcast week in `weeks[]`, in units by spot length, impressions, or both. A per-spot price is `per_unit`.
+- Named dayparts (early morning to overnight) are values of `daypart`. `billing.invoice_period` is usually `broadcast_month`.
+- Upfront options cancel a share per quarter with `dated_shares[]`. Preemption is the core term.
+- Assets carry a creative id and its registrar (ISCI, Ad-ID). The agency's client, product and estimate numbers are buyer-supplied `external_references[]`.
+- Traditional linear sells `direct_io`, with the traffic order id in `external_references[]`; it carries no `serving_mode`. Addressable may run `direct_io` through the operator or `programmatic_guaranteed` through a DSP.
+
+**Follows in 1.1:** `broadcast_day`, addressable audience figures (matched households, unique reach, match rate, match data source), test holdouts, network include and exclude, and the mapping to the EDI / TECC flowcharts and invoices.
+
+#### 5.7.8 Print profile (Reserved)
+
+`medium` is `newspaper` or `magazine`.
+
+**Properties.** The publication is the property, with a `publication` id (such as an ISSN), its name and language on the core property.
+
+**Line item keys (Reserved).**
+
+| Key | Meaning |
+| :--- | :--- |
+| `print.frequency` | How often the title publishes |
+| `print.insertion_schedule` | The issues on offer, each with `insertion_id`, `publication_date`, `booking_close` and `materials_close` |
+| `print.placement_options` | Positions such as back cover or first right-hand page, priced as a percentage or flat delta; premium positions MAY be on request |
+| `print.run_scope` | Full run, or named regional or partial editions with their own circulation and price |
+| `print.ink` | `4c` \| `2c` \| `1c` \| black and white, priced per option |
+| `print.circulation` | Circulation per insertion: basis (printed, distributed, sold), quantity, audit body (AAM, IVW) and date |
+| `print.adjustments[]` | Ordered rate-card steps on a pricing entry: frequency, volume, client group, agency, early payment, surcharge |
+| `print.insert_tiers` | Insert pricing per thousand copies by weight, format, folding and attachment |
+| `print.exchange_format` | Order exchange formats the seller also accepts, such as DBCFM |
+| `print.space` | Newspaper: columns and height in millimetres, priced `per_mm` |
+| `print.material_reference` | Magazine: the material hub id (such as DUON) and its status |
+
+- Format ids are `print/*`: page-full, page-half, page-third, page-quarter, spread, space-column, insert-loose, insert-bound, special.
+- Pricing is `per_insertion` or `per_mm`. A shortfall is counted in insertions; a missed insertion is made good by a re-run.
+- Proof of publication is a `proof_of_publication` reporting option with `evidence[]` such as `tear_sheet`.
+- A combination across titles (Kombi) is one line item per title, bundled at the proposal level with `sold_as`.
+- Holds are short, expire at booking close and never convert on their own (§ 5.1.3).
+- Readership surveys are planning figures, not a guarantee; circulation is.
+
+#### 5.7.9 In-app additions (Reserved)
+
+Mobile is an environment, not a channel (§ 5.1.1). A `display`, `video` or `native` line item whose properties carry `app` ids MAY carry these keys:
+
+| Key | Meaning |
+| :--- | :--- |
+| `app.placement.instl` | Interstitial or full-screen placement, as AdCOM `DisplayPlacement.instl` |
+| `app.placement.reward` | The user gets a reward for watching, as AdCOM `Placement.reward` |
+| `app.placement.api` | API frameworks the placement supports, such as MRAID and OMID |
+| `app.exclusions` | Apps the buyer will not run on, as `{ platform, bundle }` |
+
+- App identity is the core `app` id with `store` (§ 5.2.1), keyed as the OpenRTB `app` object. Authorisation is checked against app-ads.txt.
+- The `inventory_partner` relationship and a `channel` id inside an app follow in 1.1.
 
 ---
 
@@ -1134,7 +1333,7 @@ Agent authentication, message signing and rate limiting are defined by the OpenP
 
 Every field in the specification, in document order, with its mutability
 marker. Generated from the body of this document; **if the two disagree, the
-body is normative.**
+body is normative.** Channel profile keys (§ 5.7) are listed in their profile, not here.
 
 | Field | Section | Type | Marker |
 | :--- | :--- | :--- | :--- |
