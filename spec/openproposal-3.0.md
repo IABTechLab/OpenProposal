@@ -339,9 +339,12 @@ $.line_items[*].*.addressable_scale
 $.line_items[*].*.audience_metrics
 $.line_items[*].*.buyer_supplied.segments
 $.line_items[*].*.buyer_supplied.suppression_list
+$.line_items[*].linear_tv.rotation
+$.line_items[*].ooh.frames
+$.line_items[*].print.material_reference
 ```
 
-- The removed paths are lifecycle state, advisory figures, buyer deliveries and ids minted after agreement. Every other value is in the record, prose included. Derived prices (`net_rate`, `agreed_rate`, `commitment.derived`) are in it, as each party computes them (§ 5.5.1, § 5.5.2).
+- The removed paths are lifecycle state, advisory figures, buyer deliveries, post-deal instructions and ids minted after agreement. When the buyer chose named frames, those frames are properties and stay in the record; `ooh.frames` is only the seller's assignment list. Every other value is in the record, prose included. Derived prices (`net_rate`, `agreed_rate`, `commitment.derived`) are in it, as each party computes them (§ 5.5.1, § 5.5.2).
 - Restricting leaves `line_items[]` holding only those line items, in document order. Removing a path removes only what it selects; an object left empty stays.
 - Arrays hash in document order. No party reorders an array it did not write.
 - Nothing is filled in: a key the document does not hold stays absent, whatever its default, so writing a default and omitting it give different digests.
