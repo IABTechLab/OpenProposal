@@ -134,7 +134,7 @@ A line item whose channel has no published profile carries core fields only.
 | Type | Shape |
 | :--- | :--- |
 | Party | `{ domain, legal_name, registry_id? }`. `domain` is a registrable domain |
-| Interval | `{ start?, end? }`, each an RFC 3339 date-time with offset |
+| Interval | `{ start?, end? }`, each an RFC 3339 date-time with offset. An Interval includes its `start` and excludes its `end`: a flight ending at `2027-04-01T00:00:00+11:00` runs through 31 March, and back-to-back Intervals never overlap |
 | TaxonomyRef | `{ taxonomy, version, id }`. `taxonomy` is `iab-content` \| `iab-ad-product` \| `iab-audience` or another name this specification registers. Every category-valued field uses it |
 
 Every timestamp in this specification is an RFC 3339 date-time with offset.
