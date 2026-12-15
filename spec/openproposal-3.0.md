@@ -1030,9 +1030,9 @@ Every profile key has one of three statuses in 1.0:
 | CTV | `ctv` | Provisional | § 5.7.4 |
 | Audio | `audio` | Provisional | § 5.7.5 |
 | Out-of-home | `ooh` | Normative; static additions Reserved | § 5.7.6 |
-| Linear TV | `linear_tv` | Reserved | § 5.7.7 |
-| Print | `print` | Reserved | § 5.7.8 |
-| In-app (mobile) | `display`, `video` or `native` on app properties | Reserved | § 5.7.9 |
+| Linear TV | `linear_tv` | Provisional | § 5.7.7 |
+| Print | `print` | Provisional | § 5.7.8 |
+| In-app (mobile) | `display`, `video` or `native` on app properties | Provisional | § 5.7.9 |
 | Native | `native` | Core fields only; formats in `native/*` | — |
 | Service | `service` | Core fields only | § 5.1.2 |
 
@@ -1155,13 +1155,13 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 
 **Follows in 1.1, no keys yet:** premium or quality class, area coverage, `spotbreaklength`, sync groups, pacing (`distribution`), audit and reference period of audience figures, landlord and local-authority permits as a review step.
 
-#### 5.7.7 Linear TV profile (Reserved)
+#### 5.7.7 Linear TV profile (Provisional)
 
 `medium` is `traditional` or `addressable`. A linear line item is never labelled `video` or `ctv`.
 
 **Properties.** The property is the network or station, with a `network` or `call_sign` id. A local station's market is its `location`. Linear properties are exempt from the domain-or-app rule; `seller_relationship` still applies (rep firms, unwired networks) with no ads.txt check. National or local is `geo`: national, or DMAs. An addressable operator's properties are the networks on its footprint, usually sold as `reseller`.
 
-**Line item keys (Reserved).**
+**Line item keys.**
 
 | Key | Meaning |
 | :--- | :--- |
@@ -1184,13 +1184,13 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 
 **Follows in 1.1:** `broadcast_day`, addressable audience figures (matched households, unique reach, match rate, match data source), test holdouts, network include and exclude, and the mapping to the EDI / TECC flowcharts and invoices.
 
-#### 5.7.8 Print profile (Reserved)
+#### 5.7.8 Print profile (Provisional)
 
 `medium` is `newspaper` or `magazine`.
 
 **Properties.** The publication is the property, with a `publication` id (such as an ISSN), its name and language on the core property.
 
-**Line item keys (Reserved).**
+**Line item keys.**
 
 | Key | Meaning |
 | :--- | :--- |
@@ -1213,7 +1213,7 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 - Holds are short, expire at booking close and never convert on their own (§ 5.1.3).
 - Readership surveys are planning figures, not a guarantee; circulation is.
 
-#### 5.7.9 In-app additions (Reserved)
+#### 5.7.9 In-app additions (Provisional)
 
 Mobile is an environment, not a channel (§ 5.1.1). A `display`, `video` or `native` line item whose properties carry `app` ids MAY carry these keys:
 
