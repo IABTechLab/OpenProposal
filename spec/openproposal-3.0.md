@@ -402,7 +402,7 @@ HistoryEntry:
 - Commitment and acceptance are recorded only in `assent[]`.
 - The same list continues after agreement: a change after agreement is a `requested` entry, and a `granted` change creates a new version (§ 4.1.2).
 - A routed proposal carries only `published` and `withdrawn` entries.
-- *Non-normative:* a mapping to OpenDirect 2.1 `ChangeRequest` follows in a later commit to this PR.
+- *Non-normative:* a mapping to OpenDirect 2.1 `ChangeRequest` follows after 1.0.
 
 ### 4.2 Agent comprehension
 
