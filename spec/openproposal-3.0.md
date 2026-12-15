@@ -574,8 +574,10 @@ Hold:
 
 - A hold ends at the earliest of `hold_terms.duration`, `offer_window.end`, the held price's `price_valid_until` and any picked booking close. An extension never moves `valid_until` past `hold_terms.max_total` from the first grant, or past that cap.
 - A hold never converts on its own. Only a commitment in `assent[]` books the line item.
-- A hold stays `held` while a live commitment made during it is open.
-- An identical request does not start a second hold. An extension keeps `position`, `held_availability` and `version`.
+- A hold stays `held` while a live commitment on the held composition (same `record_digest`) is open. A commitment on any other composition does not keep it alive.
+- A line item has at most one hold. A request for a different composition replaces the current hold only if the seller grants it; if the seller declines, the current hold is unchanged.
+- An identical request (same `record_digest`) does not start a second hold: it asks to extend the current one, and a retried request gets the hold as it stands. An extension keeps `position`, `held_availability` and `version`.
+- After `declined`, `expired` or `released`, the next request starts a new hold with a new `position`; it does not reopen the old one.
 - Under `sold_as.mode: whole`, holds on the proposal's core line items move together.
 - A routed proposal carries no holds.
 - A seller's per-buyer hold limits are in its Proposal Store manifest (`hold_limits`), outside this specification.
