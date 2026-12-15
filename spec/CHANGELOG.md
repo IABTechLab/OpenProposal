@@ -43,6 +43,7 @@ Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 - § 5.2.1: an `app` property is checked against app-ads.txt on the developer domain (#165 comment, 15 December). Not breaking.
 - § 5.6.2: `ReportingOption` gains optional `evidence[]` (#165 comment, 15 December). Not breaking.
 - § 5.5.1: new `cost_method` term `per_unit` for linear spots (11 December).
+- § 4.1.5: `record_digest` rules: the binding record and its removed paths, RFC 8785 canonical form, `sha256:` digest, byte-for-byte recompute, `record_mismatch` (#142, #63, #45, 15 December). Signing stays in the Trust Layer.
 
 ## [3.0-draft-1] — 2026-09-22
 

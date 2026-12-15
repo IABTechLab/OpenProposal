@@ -305,7 +305,7 @@ AssentEntry:
 | `role` | Enum | REQUIRED | `commitment` \| `acceptance` \| `withdrawal` \| `decline` |
 | `version` | Integer | REQUIRED | The version assented to |
 | `line_item_ids[]` | Array[String] | REQUIRED | The line items assented to |
-| `record_digest` | String | REQUIRED | Digest of the binding record for those line items at that version |
+| `record_digest` | String | REQUIRED | Digest of the binding record for those line items at that version, computed as below |
 | `at` | String | REQUIRED | RFC 3339 date-time with offset |
 
 - A line item is `agreed` when a live buyer `commitment` and a matching seller `acceptance` name the same version and `record_digest`.
@@ -313,7 +313,40 @@ AssentEntry:
 - Messages carrying assent entries SHOULD be signed under the OpenProposal Trust Layer. The current profile is Trust Layer 0.1 (informative).
 - Who may assent on a party's behalf, and the legal effect of assent, are set by the parties' agreements and the Trust Layer, outside this specification.
 
-> **Editor's note.** The `record_digest` canonicalisation rules and conformance vectors are taken from #142 and follow in a later commit to this PR.
+**record_digest.** Adapted from #142.
+
+**Binding record.** The binding record for an entry is the proposal's JSON form at the entry's `version`, with the buyer's writes applied (`selected[]`, `value`, `commitment`), restricted to the line items in `line_item_ids[]`, with these RFC 9535 JSONPath paths removed and no others:
+
+```
+$.version
+$.status
+$.assent
+$.negotiation_history
+$.case_studies
+$.line_items[*].status
+$.line_items[*].hold
+$.line_items[*].availability
+$.line_items[*].assets
+$.line_items[*].external_references
+$.line_items[*].pricing[*].min_rate
+$.line_items[*].*.addressable_scale
+$.line_items[*].*.audience_metrics
+$.line_items[*].*.buyer_supplied.segments
+$.line_items[*].*.buyer_supplied.suppression_list
+```
+
+- The removed paths are lifecycle state, advisory figures, buyer deliveries and ids minted after agreement. Every other value is in the record, prose included. Derived prices (`net_rate`, `agreed_rate`, `commitment.derived`) are in it, as each party computes them (§ 5.5.1, § 5.5.2).
+- Restricting leaves `line_items[]` holding only those line items, in document order. Removing a path removes only what it selects; an object left empty stays.
+- Arrays hash in document order. No party reorders an array it did not write.
+- Nothing is filled in: a key the document does not hold stays absent, whatever its default, so writing a default and omitting it give different digests.
+
+**Canonical form.** The digest input is the RFC 8785 (JSON Canonicalization Scheme) serialization of the binding record, encoded as UTF-8. A document carried as YAML is converted to JSON under the YAML 1.2 core schema first; a non-string key, `.inf`, `.nan`, an explicit tag, a second document or a duplicate key makes it invalid for this section. A party MUST NOT trim, normalise or reformat a string it did not write. A Number MUST round-trip through RFC 8785 serialization; one with at most 15 significant digits always does. `24.00` and `24` are the same value.
+
+**Digest.** `record_digest` is `sha256:` followed by the 64 lowercase hexadecimal characters of the SHA-256 of the digest input. `sha256` is the only algorithm in 1.0.
+
+- A receiving party MUST recompute `record_digest` and compare it byte for byte before relying on a commitment or a matching pair. A `withdrawal` or `decline` is compared, not recomputed.
+- A mismatch is refused with reason code `record_mismatch`.
+- Conformance vectors are published in the repository's `examples/` with a script that recomputes them (informative).
 
 #### 4.1.6 offer_window
 
