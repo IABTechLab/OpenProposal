@@ -9,6 +9,7 @@ issue that caused it, so the comment record and the spec history line up.
 
 Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
 
+- § 2.2: collection picks are written out in full in the version the buyer commits to, before the commitment, so both parties' `record_digest` covers the same text.
 - Requestable keys are named: `creative_delivery.due`, `commitment.bounds[]` and `pricing[].gross_rate`, besides the `guarantee` field (§ 3, Appendix B).
 - § 3 defines the `mixed` marker; `commitment` is `mixed`: `bounds[]` seller-set, `derived` derived, the buyer's keys settable (11 December).
 - § 2: a receiver MUST ignore a key the specification does not define, and MUST NOT treat it as a term (#33).

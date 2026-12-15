@@ -113,9 +113,11 @@ example:        { catalog: "examplepub/audiences", version: 3, count: 1240 }
   negotiation. A collection version MUST NOT change once a proposal version
   names it.
 - The buyer marks picks as entry ids in `selected[]`.
-- When a line item reaches `agreed`, each selected entry MUST be written out in
-  full in the binding record, with an informational `source { catalog, version }`,
-  so the record needs no lookup.
+- Before the buyer commits, the seller MUST write each selected entry out in
+  full in the proposal version the commitment will name, with an informational
+  `source { catalog, version }`. Both parties then compute `record_digest` over
+  the same text, and the record needs no lookup. A commitment naming a version
+  where a selected entry is still only an id MUST be refused (`record_mismatch`).
 - A collection is **not inheritance**. Nothing is implied by a field's position
   in the document, and the no-inheritance rule stands.
 - Draft 1's per-entry `catalog_ref` is removed.
@@ -870,7 +872,7 @@ Bound is `{ unit, min?, max?, step?, per?, pricing_id? }`: `unit` is `spend` or 
 
 - `issued_to.advertiser` MUST be set before a line item reaches `agreed`. A seller that lacks it reissues the proposal to name it (`issued_to` is immutable). `issued_to.advertiser.categories[]` (Array[TaxonomyRef], IAB Tech Lab Ad Product Taxonomy) is OPTIONAL and is checked against `property.ad_policy` and `exclusivity`.
 - A commitment is identified by its `assent[]` entry (§ 4.1.5). An identical entry is not recorded twice; a different entry while a commitment is live is a conflict.
-- The binding record at `agreed` is the offered terms at the version, the buyer's writes (`selected[]`, `value`, `commitment`), the derived values, and collection picks in full (§ 2.2).
+- The binding record at `agreed` is the offered terms at the version, the buyer's writes (`selected[]`, `value`, `commitment`), the derived values, and collection picks as written out in full before the commitment (§ 2.2).
 
 #### 5.5.3 flight
 
@@ -1337,7 +1339,7 @@ has a tracking issue; see [docs/open-questions.md](../docs/open-questions.md).
 2. ~~**Do seller catalogs (`catalog_ref`) belong in 3.0?**~~ Answered in 1.0:
    the per-entry `catalog_ref` is removed. A selectable field may name the
    catalog it draws from, and the entries the buyer selects are written out in
-   full when the line item reaches `agreed`.
+   full in the version the buyer commits to.
 3. **Cross-channel guarantee comparability is unsolved.** Once one line item
    guarantees `viewable_rate` and another `completion_rate`, there is no
    normalised way for a buying agent to compare or optimise across them.
