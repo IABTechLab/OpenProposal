@@ -1088,6 +1088,14 @@ A field that names a core field (such as `formats` or `guarantee`) says how that
 | `serving_mode` | video (`client_side` \| `ssai` \| `dai`), CTV (`ssai` \| `dai`), audio (`dai` \| `embedded`), digital OOH (`scheduled` \| `dai`, absent = `scheduled`) |
 | `break_position` | video, CTV, audio, linear TV. One name across channels |
 
+**Buyer-supplied data.** `buyer_supplied` is written by the buyer and holds data the buyer brings to the line item:
+
+| Key | Meaning |
+| :--- | :--- |
+| `buyer_supplied.segments[]` | The buyer's own audience ids. They narrow the line item's `audiences`, never widen them: the line item reaches only people in both. This holds on every `activation_route` |
+| `buyer_supplied.suppression_list` | `{ list_id, match_key }`: the buyer's list of people the line item must not reach, and the identifier it is matched on. It removes people as `audiences.excluded[]` does |
+
+Both are left out of `record_digest` (§ 4.1.5), because the list behind them can change during the flight. `addressable_scale` is recomputed against them.
 - **Creative inspection.** In the digital profiles, creative inspection and previews MUST NOT fire production notifications: impression, playback, click, viewability, verification or ad error events, including a check of an event URL. Retrieving creative documents, wrappers and media is allowed.
 - `dai`, `scheduled` and `embedded` mean the same in every profile that uses them. An `embedded` audio ad carries no `geo` beyond the property, `device` or `frequency_cap`; its `daypart` bounds air time; it is bought `direct_io`.
 - Format ids are namespaced by channel in the IAB Tech Lab format registry (Appendix C): `display/*`, `video/*`, `ctv/*`, `audio/*`, `native/*`, `dooh/*`, `ooh/*`, `linear/*`, `print/*`. `specs` only tighten a registry entry.
