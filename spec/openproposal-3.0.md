@@ -1209,7 +1209,7 @@ Both are left out of `record_digest` (§ 4.1.5), because the list behind them ca
 | `ooh.slots_per_loop` | Settable | OPTIONAL | Digital. Settable (§ 3.2), `value` an integer. Slots per loop on each looped screen, used when `ooh.sov_basis` is `loop`. Plays per hour = `slots_per_loop` × 3600 / loop length in seconds |
 | `ooh.delivery_counting` | Object | REQUIRED on a digital line | Digital. Seller-set. How plays count: `{ play_tolerance_ms?, partial_play_credit? }`. When the line counts impressions, each screen's multiplier comes from the measurement option `measurement.invoiced_on` names |
 | `ooh.frames` | Array[String] | OPTIONAL | Seller-set. The `frame` ids (§ 5.2.1) the seller assigns on a `seller_allocated` line, from a named data source (SPACE, Geopath, Route, MOVE, the owner's list), as OpenDirect `inventory.frames`. Usually written after the deal, outside `record_digest` (§ 4.1.5) |
-| `ooh.serving_mode` | Enum | OPTIONAL, default `scheduled` | Digital. `scheduled` (the owner's scheduler pushes plays to the player) \| `dai` |
+| `ooh.serving_mode` | Enum | OPTIONAL, default `scheduled` | Digital. Seller-set. `scheduled` (the owner's scheduler pushes plays to the player) \| `dai` |
 
 **How OOH reads core fields.**
 
