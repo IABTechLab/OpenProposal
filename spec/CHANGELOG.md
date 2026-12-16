@@ -5,7 +5,7 @@ issue that caused it, so the comment record and the spec history line up.
 
 ## [Unreleased]
 
-- § 5.7.6: `ooh.serving_mode` states its marker, `seller-set`, as #148 and #150 defined it. The marker was left out when the profile was consolidated. Not breaking.
+Nothing yet.
 
 ## [1.0] — 2026-12-16
 
@@ -75,6 +75,7 @@ Revised from the public comments on draft 1, with decisions made 10 to 15 Decemb
 - § 5.5.1 firm entries: a seller MAY also decline when an accepted exclusivity term applies and it cannot establish the advertiser's category (`category_unknown`) (jaanijuk on #165, 15 December).
 - § 4.1.5: `record_digest` rules: the binding record and its removed paths, RFC 8785 canonical form, `sha256:` digest, byte-for-byte recompute, `record_mismatch` (#142, #63, #45, 15 December). Signing stays in the Trust Layer.
 - Seats are one `{ platform, seat_id }` entry each in all three places; grouped per DSP only at handoff (PR #145's grouped SeatRef considered, 15 December). Not breaking.
+- § 5.7.6: `ooh.serving_mode` states its marker, `seller-set`, as #148 and #150 defined it. The marker was left out when the profile was consolidated. Not breaking.
 
 ## [3.0-draft-1] — 2026-09-22
 
