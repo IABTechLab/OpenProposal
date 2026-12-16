@@ -50,8 +50,7 @@ GitHub account.
 
 Commenting and deciding are separate. Anyone may comment; the working group
 reviews every comment and decides its disposition. See
-[GOVERNANCE.md](GOVERNANCE.md) for who is on the working group and how
-decisions are made.
+[GOVERNANCE.md](GOVERNANCE.md) for how the project is governed.
 
 Pick the route that matches what you have to say:
 
@@ -96,8 +95,8 @@ Machine-readable schemas for 1.0 are coming. Until they are published,
 
 ## Contributors and governance
 
-OpenProposal is developed by an IAB Tech Lab working group. Roles, the decision
-rule and how comments are adjudicated are in [GOVERNANCE.md](GOVERNANCE.md) and
+OpenProposal is developed by an IAB Tech Lab working group under the governance
+in [GOVERNANCE.md](GOVERNANCE.md). How comments are handled is in
 [docs/comment-process.md](docs/comment-process.md).
 
 ## Contact
@@ -125,7 +124,7 @@ placeholders still to be filled.
 
 The entire OpenProposal repository, including its scripts and GitHub Actions workflows, is licensed by IAB Tech Lab under the Creative Commons Attribution 3.0 Unported License (CC BY 3.0). See [LICENSE](LICENSE).
 
-By submitting a contribution to the OpenProposal repository, to any member of the IAB Tech Lab working group responsible for OpenProposal, or to the IAB Tech Lab in relation to OpenProposal / AAMP 3.0, you agree to the Contribution Terms in [section 6 of CONTRIBUTING.md](CONTRIBUTING.md#ipr), including the copyright and patent licenses set out there. If you are a member of the IAB Tech Lab, the [IPR Policy](https://iabtechlab.com/ipr-iab-techlab/acknowledge-ipr/) also applies to your contribution and controls in the event of a conflict.
+By submitting a contribution to the OpenProposal repository, to any member of the IAB Tech Lab working group responsible for OpenProposal, or to the IAB Tech Lab in relation to OpenProposal / AAMP 3.0, you agree to the [Contribution Terms in CONTRIBUTING.md](CONTRIBUTING.md#ipr), including the copyright and patent licenses set out there. If you are a member of the IAB Tech Lab, the [IPR Policy](https://iabtechlab.com/ipr-iab-techlab/acknowledge-ipr/) also applies to your contribution and controls in the event of a conflict.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md#ipr) before filing anything.
 
