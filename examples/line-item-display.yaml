@@ -1,101 +1,123 @@
-# OpenProposal 3.0 — Example: Display line item, fully worked (spec § 6.2)
-# Shows selectable audiences with per-option pricing, a catalog reference,
-# a buyer commitment, and settable bounds.
+# OpenProposal 1.0 — Example: Display line item, fully worked (spec § 6.2)
+# Shows selectable audiences with per-option pricing and a collection,
+# settable geo and flight, a buyer commitment, a guarantee and the handoff.
+# A line item of proposal "examplepub-us-q4-2026-omni" (examples/proposal.yaml).
 line_item_id:   "business-daily-display"
+name:           "Business Daily: display, business audiences"
 status:         published
 channel:        display
 
+# --- Inventory -------------------------------------------------------------
 properties:
-  available:    [{ id: "business-daily", domains: ["business-daily.example"] },
-                 { id: "markets-weekly", domains: ["markets-weekly.example"] }]
+  available:    [{ id: "business-daily", name: "Business Daily",
+                   seller_relationship: owner, child_audience: general, content_languages: ["en-US"],
+                   ids: [{ type: domain, value: "business-daily.example" }],
+                   ad_policy: { prohibited_categories: [{ taxonomy: iab-ad-product, version: "2.0", id: "1218" }] } },
+                 { id: "markets-weekly", name: "Markets Weekly",
+                   seller_relationship: owner, child_audience: general, content_languages: ["en-US"],
+                   ids: [{ type: domain, value: "markets-weekly.example" }] }]
   included:     ["business-daily"]
+  selected:     ["business-daily", "markets-weekly"]   # the buyer's choice
   pricing:      { markets-weekly: { delta_cpm: 2.00 } }
   max_select:   2
+  total_count:  2
 
-environments:
-  available:    ["web_desktop", "web_mobile"]
-  included:     ["web_desktop", "web_mobile"]
+content_scope:  { sections: ["markets", "small-business"] }
 
+availability:   { type: forecast, as_of: "2026-10-01T09:00:00-04:00",
+                  unit: impressions, quantity: 6000000 }   # derived; recomputed on selection
+
+# --- Targeting -------------------------------------------------------------
 audiences:
+  available_from: { catalog: "examplepub/audiences", version: 3, count: 1240 }
   available:
-    - catalog_ref: "examplepub/audiences/smb-decision-makers@3"
-    - { id: "ep:hnw-investors", provenance: modeled, addressable_scale: 1100000 }
-    - { id: "ep:cfo-finance-leaders", provenance: first_party, addressable_scale: 480000 }
+    - { id: "ep:smb-decision-makers", name: "SMB decision makers",
+        taxonomy_ref: { taxonomy: iab-audience, version: "1.1", id: "441" }, provenance: first_party }
+    - { id: "ep:hnw-investors", name: "High-net-worth investors", provenance: modeled }
+    - { id: "ep:cfo-finance-leaders", name: "CFOs and finance leaders", provenance: first_party }
   included:     ["ep:smb-decision-makers"]
+  selected:     ["ep:smb-decision-makers", "ep:cfo-finance-leaders"]
+  groups:       [{ options: ["ep:smb-decision-makers", "ep:cfo-finance-leaders"], combine: any }]
   pricing:      { "ep:hnw-investors":       { delta_cpm: 4.00 },
                   "ep:cfo-finance-leaders": { delta_cpm: 6.50 } }
   max_select:   2
 
-addressable_scale: 3200000            # derived; recomputed on selection
+geo:
+  allowed:      [{ type: region, values: ["US-NY", "US-CA", "US-IL", "US-TX"] }]
+  value:        { include: [{ type: region, values: ["US-NY", "US-IL"] }], exclude: [] }
 
-activation_route:
-  available:    ["publisher_side", "clean_room"]
-  included:     ["publisher_side"]
-  pricing:      { clean_room: { delta_cpm: 1.50 } }
-
-buyer_supplied:
-  segments_allowed:    true
-  suppression_allowed: true
-  match_rate_expected: 0.65
-  suppression_list:    { source: "advertiser_crm", size: 340000, match_method: "ramp_id" }
-
+# --- Creative --------------------------------------------------------------
 formats:
   available:    ["display/300x250", "display/728x90", "display/970x250"]
   included:     ["display/300x250"]
   pricing:      { "display/970x250": { delta_cpm: 3.00 } }
 
-creative_delivery: { method: buyer_hosted, protocol: javascript_tag, secure_required: true }
-materials_due:     "2026-09-24"
+specs:          [{ format: "display/300x250", registry_version: "2026.1",
+                   tighten: { max_file_kb: 150 } }]
 
-geo:            { allowed: ["US-NY", "US-CA", "US-IL", "US-TX"] }
-frequency_cap:  { max: { min: 1, max: 5 }, period: "day", basis: device }
+creative_delivery:
+  method:          tag
+  secure_required: true
+  due:             { before: flight_start, by: "P5D" }
+  review:          { sla: "P2D", revisions_allowed: 2 }
 
+# --- Terms -----------------------------------------------------------------
 pricing:
-  - cost_method:       CPM
+  - pricing_id:        cpm
+    cost_method:       CPM
     gross_rate:        24.00
-    agreed_rate:       24.00          # derived: no priced options included
-    seller_rate:       20.40
-    floor:             21.00
-    price_valid_until: "2026-11-15T23:59:59Z"
     currency:          USD
-
-commitment_bounds: { min_budget: 10000.00, max_budget: 500000.00 }
+    agency_commission: 0.15
+    net_rate:          20.40           # derived: 24.00 × (1 − 0.15)
+    agreed_rate:       32.50           # derived: 24.00 + 2.00 property + 6.50 audience
+    min_rate:          21.00           # readable only by the issued buyer
+    price_valid_until: "2026-11-15T23:59:59-05:00"
 
 commitment:
+  bounds:          [{ unit: spend, min: 10000.00, max: 500000.00, step: 5000.00 }]
+  pricing_id:      cpm
   basis:           spend
   amount:          80000.00
   currency:        USD
-  flight_start:    "2026-10-06"
-  flight_end:      "2026-12-21"
-  derived_units:   3333333             # derived: 80000.00 / 24.00 × 1000
-  idempotency_key: "agency-a-camp1-business-daily-display-8f42c1a9"
+  seats:           [{ platform: "exampledsp.example", seat_id: "4421" }]
+  derived:         { spend: 80000.00, units: 2461538 }   # 80000.00 / 32.50 × 1000
 
-hold_status:    { hold_available: true, hold_duration: "P7D",
-                  hold_scope: line_item, state: none }
+flight:
+  allowed:         { start: "2026-10-01T00:00:00-04:00", end: "2027-01-01T00:00:00-05:00" }
+  value:           { start: "2026-10-06T00:00:00-04:00", end: "2026-12-22T00:00:00-05:00" }
 
-committed_metrics:
-  - { metric: viewable_rate, value: 0.70, basis: mrc }
-measurement_source:
-  available:    [{ vendor: "IAS", attribution_window: "30d" },
-                 { vendor: "DoubleVerify", attribution_window: "30d" }]
-  included:     ["IAS"]
-shortfall_remedy: { available: ["makegood", "credit"], included: ["makegood"] }
+hold_terms:        { available: true, duration: "P7D", extendable: true, max_total: "P14D" }
+
+guarantee:
+  delivery_type:     guaranteed
+  metrics:           [{ metric: viewable_rate, level: 0.70, direction: at_least, measurement: ias }]
+  evaluation_period: flight
+  makegood:          { window: "P30D", type: comparable_unit }
+
+measurement:
+  available:       [{ id: seller, measured_by: seller, final_after: "P7D" },
+                    { id: ias, measured_by: "ias.com", final_after: "P7D" },
+                    { id: dv, measured_by: "doubleverify.com", final_after: "P7D" }]
+  included:        [seller, ias]
+  invoiced_on:     seller
+
+cancellation_policy:
+  available:       [{ id: "14d", notice_duration: "P14D", max_share: 1.0,
+                      fees: [{ calculation: none }], notice_reference: flight }]
+  included:        ["14d"]
+
+# --- Handoff ---------------------------------------------------------------
+transaction_mechanism: { available: [programmatic_guaranteed], included: [programmatic_guaranteed],
+                         max_select: 1 }
+
 reporting:
-  available:    [{ feed_type: aggregate, cadence: daily, delivery_mechanism: api },
-                 { feed_type: log_level, cadence: daily, delivery_mechanism: s3 }]
-  included:     ["aggregate"]
-  pricing:      { log_level: { delta_flat: 2500.00 } }
+  available:       [{ id: daily, report_type: aggregate, cadence: daily, delivery_method: api },
+                    { id: logs, report_type: log_level, cadence: daily, delivery_method: s3 },
+                    { id: final, report_type: close_out }]
+  included:        [daily, final]
+  pricing:         { logs: { delta_flat: 2500.00 } }
 
-visibility:            registry_gated
-required_credentials:  [{ type: dsp_seat, scheme: jwt_keypair,
-                          issuer: "dsp-a", id_required: true }]
+external_references:                  # derived; written once each system creates its id
+  - { system: "ssp-a.example", id: "PG-2026-88213", reference_type: deal }
 
-buying_route:           PUBLISHER_AD_SERVER
-transaction_mechanism:  { available: ["PROGRAMMATIC_GUARANTEED", "PREFERRED_DEAL"],
-                          included: ["PROGRAMMATIC_GUARANTEED"] }
-serving_mode:           client_side
-buyer_requirements:     { seat_required: true, dsp_allowed: ["dsp-a", "dsp-b"],
-                          dsp_seat_id: "seat-99812", dsp_id: "dsp-a-prod",
-                          seat_owner_entity: "Agency A" }
-
-correlation_id:  "ep-q4-2026-commitment/business-daily-display"
+billing:           { invoice_period: month, over_delivery: not_billable }

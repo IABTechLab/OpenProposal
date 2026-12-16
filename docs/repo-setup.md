@@ -6,9 +6,8 @@ unchecked are outstanding.
 
 ## Must do
 
-- [x] **Replace `LICENSE`.** Specification: CC BY 3.0; code: Apache-2.0
-      (`LICENSE-CODE`). `CONTRIBUTING.md § 6` and `GOVERNANCE.md` updated to
-      match.
+- [x] **Replace `LICENSE`.** The entire repository is licensed under CC BY 3.0.
+      `CONTRIBUTING.md` and `GOVERNANCE.md` updated to match.
 - [ ] **Fill every `TBD`.** Grep for it:
       `grep -rn 'TBD' --include='*.md' --include='*.yml' .`
       The working group, the chair(s), the decision rule, the adjudication
@@ -90,8 +89,8 @@ were closed.
 - [ ] Triage and label within 5 business days of filing (the commitment in
       [`comment-process.md`](comment-process.md)). Triage is not resolution —
       label it, confirm it was received, move on.
-- [ ] Keep [`disposition-log.md`](disposition-log.md) current rather than
-      reconstructing it at the end.
+- [ ] Reply on each issue with its disposition as it is decided, rather
+      than at the end.
 - [ ] Never delete an issue. Close with a reason.
 
 ## Relationship to the Google Doc
