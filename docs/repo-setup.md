@@ -90,8 +90,8 @@ were closed.
 - [ ] Triage and label within 5 business days of filing (the commitment in
       [`comment-process.md`](comment-process.md)). Triage is not resolution —
       label it, confirm it was received, move on.
-- [ ] Keep [`disposition-log.md`](disposition-log.md) current rather than
-      reconstructing it at the end.
+- [ ] Reply on each issue with its disposition as it is decided, rather
+      than at the end.
 - [ ] Never delete an issue. Close with a reason.
 
 ## Relationship to the Google Doc

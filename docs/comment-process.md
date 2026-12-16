@@ -11,7 +11,7 @@ or a documented decision not to change it.
 | **2. Comment period** | 2026-09-22 → 2026-10-22 (30 days) | Anyone may file. Maintainers triage and label within 5 business days of filing, but do not resolve. |
 | **3. Comment period closes** | 2026-10-22 | No new comments enter the formal record. Later issues are labelled `post-comment` and considered for the following draft. |
 | **4. Adjudication** | 2026-10-23 → 2026-12-15 | Working group works the queue. Every open comment gets a disposition. |
-| **5. Disposition published** | 2026-12-16 | [disposition-log.md](disposition-log.md) published in full. Commenters notified on their issue. |
+| **5. Disposition published** | 2026-12-16 | Each issue and pull request has a reply stating its disposition and where it landed in 1.0, then is closed. |
 | **6. Revised draft** | 2026-12-16 | OpenProposal 1.0 tagged `v1.0`. Comments on 1.0 feed 1.1. |
 
 
@@ -73,7 +73,7 @@ so the working group can work the queue by area.
 The record of the comment period is:
 
 - the issues themselves, which are never deleted;
-- [disposition-log.md](disposition-log.md), the summary table;
+- the disposition reply on each issue and pull request;
 - the git history of `spec/openproposal-3.0.md`, where every normative commit
   references the issue that caused it.
 

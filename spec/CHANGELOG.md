@@ -5,9 +5,11 @@ issue that caused it, so the comment record and the spec history line up.
 
 ## [Unreleased]
 
-### 1.0 (in progress)
+Nothing yet.
 
-Decisions on the draft 1 comments, made 10 December 2026. Breaking unless noted.
+## [1.0] — 2026-12-16
+
+Revised from the public comments on draft 1, with decisions made 10 to 15 December 2026. Breaking unless noted.
 
 - Status block updated for the 1.0 release; § 1.1 lists the deal mechanisms of § 5.6.1 (open auction removed); § 7 and § 8 brought up to date. Not breaking.
 - Service line items: `deliverable` adds `creative_asset`, `printed_material` and `installation`; `custom_unit` carries `spec`; `custom/<line_item_id>` is a listed namespace.
