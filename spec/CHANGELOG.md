@@ -5,7 +5,7 @@ issue that caused it, so the comment record and the spec history line up.
 
 ## [Unreleased]
 
-Nothing yet.
+- § 5.7.6: `ooh.serving_mode` states its marker, `seller-set`, as #148 and #150 defined it. The marker was left out when the profile was consolidated. Not breaking.
 
 ## [1.0] — 2026-12-16
 
