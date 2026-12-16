@@ -6,9 +6,8 @@ unchecked are outstanding.
 
 ## Must do
 
-- [x] **Replace `LICENSE`.** Specification: CC BY 3.0; code: Apache-2.0
-      (`LICENSE-CODE`). `CONTRIBUTING.md § 6` and `GOVERNANCE.md` updated to
-      match.
+- [x] **Replace `LICENSE`.** Specification: CC BY 3.0; code: Apache-2.0.
+      `CONTRIBUTING.md § 6` and `GOVERNANCE.md` updated to match.
 - [ ] **Fill every `TBD`.** Grep for it:
       `grep -rn 'TBD' --include='*.md' --include='*.yml' .`
       The working group, the chair(s), the decision rule, the adjudication
