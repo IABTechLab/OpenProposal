@@ -123,11 +123,9 @@ placeholders still to be filled.
 
 ## Licence and IPR
 
-OpenProposal Specification by IAB Tech Lab is licensed under a Creative Commons Attribution 3.0 License. To view a copy of this license, visit [creativecommons.org/licenses/by/3.0/](https://creativecommons.org/licenses/by/3.0/) or write to Creative Commons, 171 Second Street, Suite 300, San Francisco, CA 94105, USA.
+The entire OpenProposal repository, including its scripts and GitHub Actions workflows, is licensed by IAB Tech Lab under the Creative Commons Attribution 3.0 Unported License (CC BY 3.0). See [LICENSE](LICENSE).
 
 By submitting a contribution to the OpenProposal repository, to any member of the IAB Tech Lab working group responsible for OpenProposal, or to the IAB Tech Lab in relation to OpenProposal / AAMP 3.0, you agree to the Contribution Terms in [section 6 of CONTRIBUTING.md](CONTRIBUTING.md#ipr), including the copyright and patent licenses set out there. If you are a member of the IAB Tech Lab, the [IPR Policy](https://iabtechlab.com/ipr-iab-techlab/acknowledge-ipr/) also applies to your contribution and controls in the event of a conflict.
-
-Software code in this repository (scripts/ and .github/workflows/) is licensed under the Apache License, Version 2.0. See [LICENSE-CODE](LICENSE-CODE).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md#ipr) before filing anything.
 
